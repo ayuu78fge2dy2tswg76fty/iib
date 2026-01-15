@@ -1,0 +1,271 @@
+{% extends 'usersapp/base.html' %}
+
+{% block title %}My Activities | Gado Store{% endblock %}
+
+{% block page_title %}My Activities & Notifications{% endblock %}
+
+{% block extra_head %}
+<style>
+    .activity-container {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 2rem 1rem;
+    }
+
+    .activity-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2.5rem;
+    }
+
+    .activity-timeline {
+        position: relative;
+        padding-left: 3rem;
+    }
+
+    .activity-timeline::before {
+        content: '';
+        position: absolute;
+        left: 1rem;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 1px;
+    }
+
+    .activity-card {
+        background: var(--bg-sidebar);
+        border-radius: var(--radius-lg);
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        border: 1px solid var(--border-color);
+        box-shadow: var(--shadow-sm);
+        position: relative;
+        transition: var(--transition);
+        animation: slideInUp 0.5s ease backwards;
+    }
+
+    .activity-card:hover {
+        transform: translateX(5px);
+        border-color: var(--primary);
+        box-shadow: var(--shadow-premium);
+    }
+
+    .activity-card.unread {
+        border-left: 4px solid var(--primary);
+        background: rgba(99, 102, 241, 0.03);
+    }
+
+    .activity-icon {
+        position: absolute;
+        left: -3rem;
+        top: 1.5rem;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: var(--bg-sidebar);
+        border: 2px solid var(--border-color);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+        z-index: 10;
+        transition: var(--transition);
+    }
+
+    .activity-card:hover .activity-icon {
+        background: var(--primary);
+        color: white;
+        border-color: var(--primary);
+        transform: scale(1.1);
+    }
+
+    .category-success .activity-icon { color: #10b981; }
+    .category-info .activity-icon { color: #3b82f6; }
+    .category-warning .activity-icon { color: #f59e0b; }
+    .category-danger .activity-icon { color: #ef4444; }
+
+    .activity-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 0.75rem;
+    }
+
+    .activity-date {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        font-weight: 600;
+    }
+
+    .activity-message {
+        font-size: 1rem;
+        color: var(--text-main);
+        line-height: 1.6;
+        margin-bottom: 1rem;
+    }
+
+    .activity-actions {
+        display: flex;
+        gap: 1rem;
+    }
+
+    .btn-action-sm {
+        padding: 0.4rem 0.8rem;
+        border-radius: 8px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        transition: var(--transition);
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text-muted);
+        border: 1px solid var(--border-color);
+        cursor: pointer;
+    }
+
+    .btn-action-sm:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: var(--text-main);
+        border-color: var(--primary);
+    }
+
+    @keyframes slideInUp {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="activity-container">
+    <div class="activity-header">
+        <div>
+            <h1 style="font-weight: 800; font-size: 1.75rem; color: white;">Activity Timeline</h1>
+            <p style="color: var(--text-muted); margin-top: 0.5rem;">Stay updated with your latest shop actions and order statuses.</p>
+        </div>
+        <div class="activity-actions-sticky" style="display: flex; gap: 0.75rem;">
+            <button onclick="markAllAsRead()" class="btn-primary" style="padding: 0.6rem 1.2rem; font-size: 0.85rem; border: none;">
+                <i class="fa-solid fa-check-double"></i> Mark All as Read
+            </button>
+            <button onclick="deleteAllNotifications()" class="btn-danger" style="padding: 0.6rem 1.2rem; font-size: 0.85rem; background: #ef4444; color: white; border: none; border-radius: var(--radius-md); cursor: pointer; font-weight: 700;">
+                <i class="fa-solid fa-trash-can"></i> Clear Activities
+            </button>
+        </div>
+    </div>
+
+    <div class="activity-timeline">
+        {% for note in notifications %}
+        <div class="activity-card {% if not note.is_read %}unread{% endif %} category-{{ note.category }}" id="note-{{ note.id }}">
+            <div class="activity-icon">
+                {% if note.category == 'success' %}
+                    <i class="fa-solid fa-circle-check"></i>
+                {% elif note.category == 'danger' %}
+                    <i class="fa-solid fa-circle-xmark"></i>
+                {% elif note.category == 'warning' %}
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                {% else %}
+                    {% if 'shipped' in note.message|lower %}
+                        <i class="fa-solid fa-truck"></i>
+                    {% else %}
+                        <i class="fa-solid fa-info-circle"></i>
+                    {% endif %}
+                {% endif %}
+            </div>
+            <div class="activity-meta">
+                <span class="activity-date"><i class="fa-solid fa-clock"></i> {{ note.created_at|date:"d M Y, H:i" }}</span>
+                {% if not note.is_read %}
+                <span style="background: var(--primary); color: white; padding: 2px 8px; border-radius: 4px; font-size: 0.65rem; font-weight: 800;">NEW</span>
+                {% endif %}
+            </div>
+            <p class="activity-message">{{ note.message }}</p>
+            <div class="activity-actions">
+                {% if note.order %}
+                <a href="{% url 'order_v' %}" class="btn-action-sm">
+                    <i class="fa-solid fa-eye"></i> View Order
+                </a>
+                {% endif %}
+                {% if not note.is_read %}
+                <button onclick="markRead({{ note.id }})" class="btn-action-sm">
+                    <i class="fa-solid fa-check"></i> Mark Read
+                </button>
+                {% endif %}
+                <button onclick="deleteNotification({{ note.id }})" class="btn-action-sm" style="color: #ef4444;">
+                    <i class="fa-solid fa-trash"></i> Remove
+                </button>
+            </div>
+        </div>
+        {% empty %}
+        <div style="text-align: center; padding: 5rem 2rem; background: var(--bg-sidebar); border-radius: var(--radius-lg); border: 2px dashed var(--border-color);">
+            <i class="fa-solid fa-ghost" style="font-size: 3rem; color: var(--text-muted); opacity: 0.3; margin-bottom: 1.5rem; display: block;"></i>
+            <h3 style="color: var(--text-muted);">No activity found yet.</h3>
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.5rem;">When you place orders or update your profile, they will appear here!</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+    async function markRead(noteId) {
+        try {
+            const response = await fetch(`/orders/notifications/mark-read/${noteId}/`);
+            const data = await response.json();
+            if (data.success) {
+                const card = document.getElementById(`note-${noteId}`);
+                card.classList.remove('unread');
+                // Remove the "Mark as Read" button
+                const btn = card.querySelector('button');
+                if (btn) btn.remove();
+                // Update badge in header if exists (handled by page reload or simple global variable if implemented)
+            }
+        } catch (err) {
+            console.error('Failed to mark as read:', err);
+        }
+    }
+
+    async function markAllAsRead() {
+        try {
+            const response = await fetch('/orders/notifications/mark-all-read/');
+            const data = await response.json();
+            if (data.success) {
+                location.reload();
+            }
+        } catch (err) {
+            console.error('Failed to mark all as read:', err);
+        }
+    }
+
+    async function deleteNotification(noteId) {
+        if (!confirm('Ma hubtaa in aad tirtirto dhowaanahan?')) return;
+        try {
+            const response = await fetch(`/orders/notifications/delete/${noteId}/`);
+            const data = await response.json();
+            if (data.success) {
+                const card = document.getElementById(`note-${noteId}`);
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(20px)';
+                setTimeout(() => card.remove(), 500);
+            }
+        } catch (err) {
+            console.error('Failed to delete notification:', err);
+        }
+    }
+
+    async function deleteAllNotifications() {
+        if (!confirm('Ma hubtaa in aad tirtirto dhammaan dhowaanahan?')) return;
+        try {
+            const response = await fetch('/orders/notifications/delete-all/');
+            const data = await response.json();
+            if (data.success) {
+                location.reload();
+            }
+        } catch (err) {
+            console.error('Failed to clear activities:', err);
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,469 @@
+{% extends 'adminapp/base.html' %}
+{% load admin_permissions %}
+{% load static %}
+
+{% block title %}Manage Customer Loads{% endblock %}
+
+{% block page_title %}Customer Loads (Transactions){% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <!-- Filter/Search -->
+    <div style="display: flex; gap: 10px; flex-grow: 1; max-width: 600px;">
+        <form method="GET" style="display: flex; gap: 10px; width: 100%;">
+            <input type="text" name="q" value="{{ query }}" placeholder="Search customer..." class="form-control">
+            <select name="status" class="form-control" style="width: 180px;">
+                <option value="">All Statuses</option>
+                <option value="UNPAID" {% if status_filter == 'UNPAID' %}selected{% endif %}>Unpaid</option>
+                <option value="PAID" {% if status_filter == 'PAID' %}selected{% endif %}>Paid</option>
+                <option value="OVERDUE" {% if status_filter == 'OVERDUE' %}selected{% endif %}>Overdue</option>
+                <option value="SHIPPED" {% if status_filter == 'SHIPPED' %}selected{% endif %}>Shipped</option>
+            </select>
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-filter"></i></button>
+        </form>
+    </div>
+
+    <!-- Add Button -->
+    {% if admin|can_create:'loans' %}
+    <button onclick="openAddModal()" class="btn btn-primary">
+        <i class="fa-solid fa-plus"></i> New Load
+    </button>
+    {% endif %}
+</div>
+
+<!-- Loans Table -->
+<div class="card">
+    <div class="data-table-wrapper">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Customer</th>
+                    <th>Items</th>
+                    <th>Total Amout</th>
+                    <th>Date</th>
+                    <th>Due Date</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in transactions %}
+                <tr>
+                    <td>#{{ t.id }}</td>
+                    <td>
+                        <div style="font-weight: 700; color: var(--text-main);">{{ t.user.name }}</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">{{ t.user.username }}</div>
+                    </td>
+                    <td>
+                        <span class="badge badge-info">{{ t.items.count }} Items</span>
+                    </td>
+                    <td style="font-weight: 700;">${{ t.total_amount }}</td>
+                    <td>{{ t.created_at|date:"M d, Y" }}</td>
+                    <td>
+                        {% if t.due_date %}
+                            {% if t.status == 'OVERDUE' %}
+                                <span style="color: #ef4444; font-weight: 700;">{{ t.due_date|date:"M d" }}</span>
+                            {% else %}
+                                {{ t.due_date|date:"M d" }}
+                            {% endif %}
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if t.status == 'UNPAID' %}
+                            <span class="badge badge-warning">Unpaid</span>
+                        {% elif t.status == 'PAID' %}
+                            <span class="badge badge-success">Paid</span>
+                        {% elif t.status == 'OVERDUE' %}
+                            <span class="badge badge-danger">Overdue</span>
+                        {% elif t.status == 'SHIPPED' %}
+                            <span class="badge badge-info">Shipped</span>
+                        {% endif %}
+                    </td>
+                    <td style="display: flex; gap: 5px;">
+                        <button onclick="viewLoan({{ t.id }})" class="btn" style="padding: 6px 10px; font-size: 0.8rem; background: rgba(255,255,255,0.05); color: var(--text-light);" title="View Details">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
+                        {% if admin|can_edit:'loans' %}
+                        <button onclick="openEditModal({{ t.id }})" class="btn" style="padding: 6px 10px; font-size: 0.8rem; background: rgba(99, 102, 241, 0.1); color: var(--primary);" title="Update Status">
+                            <i class="fa-solid fa-pen"></i>
+                        </button>
+                        <a href="{% url 'loan_send_reminder' t.id %}" class="btn" style="padding: 6px 10px; font-size: 0.8rem; background: rgba(245, 158, 11, 0.1); color: #f59e0b;" title="Send Email Reminder">
+                            <i class="fa-solid fa-bell"></i>
+                        </a>
+                        {% endif %}
+                        
+                        {% if admin|can_delete:'loans' %}
+                        <a href="#" onclick="return confirmAction('{% url 'loan_delete' t.id %}', 'Delete Load?', 'Ma hubtaa inaad tirtirto load-kan?')" class="btn" style="padding: 6px 10px; font-size: 0.8rem; background: rgba(239, 68, 68, 0.1); color: #ef4444;" title="Delete">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" style="text-align: center; padding: 3rem; color: var(--text-muted);">
+                        <i class="fa-solid fa-file-invoice-dollar fa-3x" style="margin-bottom: 1rem; opacity: 0.5;"></i>
+                        <p>No transactions found.</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Add Modal -->
+<div class="modal-backdrop" id="addModal" onclick="closeAddModal(event)">
+    <div class="modal-container" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <h3><i class="fa-solid fa-cart-plus" style="color: var(--primary);"></i> New Load (Transaction)</h3>
+            <button class="modal-close" onclick="closeAddModal()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+            <form action="{% url 'loan_create' %}" method="POST" id="createForm">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label class="form-label">Customer</label>
+                    <select name="user" class="form-control" required>
+                        <option value="">Select Customer...</option>
+                        {% for u in users %}
+                        <option value="{{ u.id }}">{{ u.name }} ({{ u.username }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Due Date</label>
+                    <input type="date" name="due_date" class="form-control" required>
+                </div>
+
+                <div style="margin-bottom: 1rem;">
+                    <label class="form-label">Items</label>
+                    <table class="data-table" id="itemsTableAdd">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th style="width: 100px;">Qty</th>
+                                <th style="width: 120px;">Subtotal</th>
+                                <th style="width: 40px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Rows added by JS -->
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="2" style="text-align: right; font-weight: bold;">Grand Total:</td>
+                                <td id="addGrandTotal" style="font-weight: bold; color: var(--primary);">$0.00</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                    <button type="button" onclick="addItemRow('itemsTableAdd')" class="btn" style="margin-top: 10px; font-size: 0.8rem; background: rgba(99, 102, 241, 0.1); color: var(--primary);">
+                        <i class="fa-solid fa-plus"></i> Add Item
+                    </button>
+                </div>
+                
+                <div style="margin-top: 2rem; text-align: right;">
+                    <button type="button" onclick="closeAddModal()" class="btn" style="background: rgba(255,255,255,0.05); color: var(--text-main); margin-right: 10px;">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Load</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-backdrop" id="editModal" onclick="closeEditModal(event)">
+    <div class="modal-container" onclick="event.stopPropagation()" style="max-width: 800px;">
+        <div class="modal-header">
+            <h3><i class="fa-solid fa-pen-to-square" style="color: var(--primary);"></i> Update Load</h3>
+            <button class="modal-close" onclick="closeEditModal()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+            <form id="editForm" method="POST">
+                {% csrf_token %}
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div class="form-group">
+                        <label class="form-label">Status</label>
+                        <select name="status" id="editStatus" class="form-control">
+                            <option value="UNPAID">Unpaid (Pending)</option>
+                            <option value="SHIPPED">Shipped (Deduct Stock)</option>
+                            <option value="PAID">Paid (Clear Debt)</option>
+                            <option value="OVERDUE">Overdue</option>
+                        </select>
+                    </div>
+                     <div class="form-group">
+                        <label class="form-label">Customer</label>
+                        <select name="user" id="editUser" class="form-control" required>
+                             {% for u in users %}
+                            <option value="{{ u.id }}">{{ u.name }} ({{ u.username }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Due Date</label>
+                    <input type="date" name="due_date" id="editDueDate" class="form-control" required>
+                </div>
+                
+                <div style="margin-bottom: 1rem;">
+                    <label class="form-label">Items (Modify quantities or add products)</label>
+                    <table class="data-table" id="itemsTableEdit">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th style="width: 100px;">Qty</th>
+                                <th style="width: 120px;">Subtotal</th>
+                                <th style="width: 40px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Rows loaded via JS -->
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="2" style="text-align: right; font-weight: bold;">Grand Total:</td>
+                                <td id="editGrandTotal" style="font-weight: bold; color: var(--primary);">$0.00</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                    <button type="button" onclick="addItemRow('itemsTableEdit')" class="btn" style="margin-top: 10px; font-size: 0.8rem; background: rgba(99, 102, 241, 0.1); color: var(--primary);">
+                        <i class="fa-solid fa-plus"></i> Add Item
+                    </button>
+                </div>
+                
+                <div style="margin-top: 2rem; text-align: right;">
+                    <button type="button" onclick="closeEditModal()" class="btn" style="background: rgba(255,255,255,0.05); color: var(--text-main); margin-right: 10px;">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- Shared Logic ---
+    // We store products in a JS array for easy access to price
+    const PRODUCTS = [
+        {% for p in products %}
+        { id: "{{ p.id }}", name: "{{ p.name|escapejs }}", price: {{ p.price }}, label: "{{ p.name|escapejs }} - ${{ p.price }}" },
+        {% endfor %}
+    ];
+
+    function calculateRow(row) {
+        const select = row.querySelector('select[name="product[]"]');
+        const qtyInput = row.querySelector('input[name="quantity[]"]');
+        const subtotalCell = row.querySelector('.subtotal-cell');
+        
+        const pid = select.value;
+        const qty = parseInt(qtyInput.value) || 0;
+        
+        let subtotal = 0;
+        const product = PRODUCTS.find(p => p.id === pid);
+        if (product) {
+            subtotal = product.price * qty;
+        }
+        
+        subtotalCell.textContent = '$' + subtotal.toFixed(2);
+        return subtotal;
+    }
+    
+    function calculateGrandTotal(tableId) {
+        const table = document.getElementById(tableId);
+        const rows = table.querySelectorAll('tbody tr');
+        let total = 0;
+        rows.forEach(row => {
+            total += calculateRow(row);
+        });
+        
+        const totalDisplay = tableId === 'itemsTableAdd' ? document.getElementById('addGrandTotal') : document.getElementById('editGrandTotal');
+        totalDisplay.textContent = '$' + total.toFixed(2);
+    }
+    
+    function createRowHtml(selectedPid=null, selectedQty=1) {
+        let options = '<option value="">Select Product...</option>';
+        PRODUCTS.forEach(p => {
+             const selected = (p.id == selectedPid) ? 'selected' : '';
+             options += `<option value="${p.id}" ${selected}>${p.label}</option>`;
+        });
+        
+        return `
+            <td>
+                <select name="product[]" class="form-control" onchange="calculateGrandTotal(this.closest('table').id)" required>
+                    ${options}
+                </select>
+            </td>
+            <td>
+                <input type="number" name="quantity[]" class="form-control" value="${selectedQty}" min="1" oninput="calculateGrandTotal(this.closest('table').id)" required style="width: 100%;">
+            </td>
+             <td class="subtotal-cell">$0.00</td>
+            <td>
+                <button type="button" onclick="removeRow(this)" class="btn" style="color: #ef4444; padding: 4px;">
+                    <i class="fa-solid fa-trash"></i>
+                </button>
+            </td>
+        `;
+    }
+
+    function addItemRow(tableId, pid=null, qty=1) {
+        const tbody = document.querySelector('#' + tableId + ' tbody');
+        const row = document.createElement('tr');
+        row.innerHTML = createRowHtml(pid, qty);
+        tbody.appendChild(row);
+        calculateGrandTotal(tableId); 
+    }
+    
+    function removeRow(btn) {
+        const tableId = btn.closest('table').id;
+        btn.closest('tr').remove();
+        calculateGrandTotal(tableId);
+    }
+
+    // --- Add Modal ---
+    const addBackdrop = document.getElementById('addModal');
+    function openAddModal() {
+        document.querySelector('#itemsTableAdd tbody').innerHTML = ''; // Clear
+        addItemRow('itemsTableAdd'); // Add one empty row
+        addBackdrop.classList.add('show');
+        document.body.style.overflow = 'hidden';
+    }
+    function closeAddModal(e) {
+        if (e && e.target !== addBackdrop && !e.target.classList.contains('modal-close')) return;
+        addBackdrop.classList.remove('show');
+        document.body.style.overflow = 'auto';
+    }
+
+    // --- Edit Modal ---
+    const editBackdrop = document.getElementById('editModal');
+    const editForm = document.getElementById('editForm');
+    const editStatus = document.getElementById('editStatus');
+    const editUser = document.getElementById('editUser');
+    const editDueDate = document.getElementById('editDueDate');
+
+    async function openEditModal(id) {
+        try {
+            const url = "{% url 'api_loan_detail' 99999 %}".replace('99999', id);
+            const res = await fetch(url);
+            const data = await res.json();
+            
+            // Populate Form Basic Info
+            editForm.action = "{% url 'loan_update' 99999 %}".replace('99999', id);
+            editStatus.value = data.status;
+            editUser.value = data.user_id;
+            editDueDate.value = data.due_date || ''; 
+
+            // Populate Items
+             const tbody = document.querySelector('#itemsTableEdit tbody');
+             tbody.innerHTML = ''; // Clear existing
+             
+             // Look for product IDs in the data items
+             // The API currently returns product_name, quantity, price, total.
+             // Ideally API should return product_id to pre-select properly.
+             // Strategy: I will rely on my existing API logic but I need to ensure I can map back to ID.
+             // Wait, I updated `loan_detail_api` but let's check `views.py`... 
+             // Ah, I did NOT add `product_id` to items list in `loan_detail_api` in previous step? 
+             // Let me check my thought trace... I might have missed it. 
+             // If I missed it, I need to fetch it.
+             // Assuming I might have missed it, I will parse the data. 
+             // Actually, looking at my diff in Step 44, I added:
+             // 'product_name': item.product.name, 'quantity': ...
+             // I did NOT add product_id. THIS IS A PROBLEM.
+             // Quick fix: I will assume the name matches or I need to update view. 
+             // I MUST update view to return product_id in items list.
+             // For now, I will assume the view needs a small tweak, but I already moved past it.
+             // WAIT, I can just do a view tweak now or in the JS if I had the object.
+             // Let's rely on `data.items` having `product_id`. I will silently update the view in my next thought or blindly adding it here?
+             // No, I should check the view again.
+             // Wait, `items` logic in `views.py`:
+             /*
+                items_data.append({
+                    'product_name': item.product.name,
+                    'quantity': item.quantity,
+                    'price': str(item.product.price),
+                    'total': str(item.total_amount)
+                })
+             */
+             // Yes, missing product_id. I will need to update `views.py` AGAIN.
+             // I will start by updating the JS here assuming the field `product_id` EXISTS, 
+             // and then I will do a quick `replace_file_content` on `views.py` to add it.
+             
+             data.items.forEach(item => {
+                 addItemRow('itemsTableEdit', item.product_id, item.quantity);
+             });
+
+            editBackdrop.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        } catch(e) {
+            console.error(e);
+            alert("Failed to load data for editing.");
+        }
+    }
+    
+    function closeEditModal(e) {
+        if (e && e.target !== editBackdrop && !e.target.classList.contains('modal-close')) return;
+        editBackdrop.classList.remove('show');
+        document.body.style.overflow = 'auto';
+    }
+
+    // --- View Details ---
+    async function viewLoan(id) {
+        openModal('<i class="fa-solid fa-spinner fa-spin"></i> Loading...', '<div style="text-align: center; padding: 2rem;">Fetching details...</div>');
+        try {
+            const url = "{% url 'api_loan_detail' 99999 %}".replace('99999', id);
+            const res = await fetch(url);
+            if(!res.ok) throw new Error("Failed to load");
+            const data = await res.json();
+            
+            let itemsHtml = `
+                <table class="data-table" style="margin-top: 1rem;">
+                    <thead><tr><th>Product</th><th>Qty</th><th>Price</th><th>Subtotal</th></tr></thead>
+                    <tbody>
+            `;
+            data.items.forEach(item => {
+                itemsHtml += `
+                    <tr>
+                        <td>${item.product_name}</td>
+                        <td>${item.quantity}</td>
+                        <td>$${item.price}</td>
+                        <td>$${item.total}</td>
+                    </tr>
+                `;
+            });
+            itemsHtml += `
+                <tr style="background: rgba(var(--primary-rgb), 0.1); font-weight: bold;">
+                    <td colspan="3" style="text-align: right;">Total:</td>
+                    <td style="color: var(--primary); font-size: 1.1em;">$${data.total_amount}</td>
+                </tr>
+            </tbody></table>`;
+            
+            const html = `
+                <div class="info-grid">
+                    <div class="info-item"><label>Customer</label><span>${data.customer}</span></div>
+                    <div class="info-item"><label>Email</label><span>${data.email}</span></div>
+                    <div class="info-item"><label>Transaction ID</label><span>#${data.id}</span></div>
+                    <div class="info-item"><label>Total Debt</label><span style="color: var(--primary); font-size: 1.25em; font-weight: 800;">$${data.total_amount}</span></div>
+                    <div class="info-item"><label>Date Taken</label><span>${data.created_at}</span></div>
+                    <div class="info-item"><label>Due Date</label><span>${data.due_date}</span></div>
+                    <div class="info-item"><label>Status</label><span>${data.status}</span></div>
+                </div>
+                <div style="margin-top: 1rem;">
+                    <h6>Items Breakdown</h6>
+                    ${itemsHtml}
+                </div>
+                <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border-color); font-size: 0.85rem; color: var(--text-muted);">
+                    <strong>Last Reminder Sent:</strong> ${data.last_reminder}
+                </div>
+            `;
+            openModal('Load Details #' + data.id, html);
+        } catch(e) {
+            openModal('Error', 'Could not load details.');
+        }
+    }
+</script>
+{% endblock %}

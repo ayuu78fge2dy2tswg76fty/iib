@@ -1,0 +1,1602 @@
+{% load static %}
+{% load admin_permissions %}
+<!DOCTYPE html>
+<html lang="so">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Gado Store | Dashboard{% endblock %}</title>
+    
+    <!-- Fonts & Icons -->
+    <link rel="icon" type="image/png" href="{% static 'images/logo.png' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/main.css' %}">
+    
+    <!-- html2canvas for receipt sharing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    
+    <style>
+        :root {
+            /* Branding Colors */
+            --primary: #6366f1;
+            --primary-soft: rgba(99, 102, 241, 0.1);
+            --primary-hover: #4f46e5;
+            
+            /* Backgrounds */
+            --bg-body: #020617;
+            --bg-sidebar: #0f172a;
+            --bg-card: #1e293b;
+            --bg-topbar: rgba(15, 23, 42, 0.8);
+            
+            /* Text Colors */
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --text-light: #64748b;
+            --text-white: #ffffff;
+            
+            /* Borders & Shadows */
+            --border-color: rgba(255, 255, 255, 0.05);
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.5);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            
+            /* Utils */
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --sidebar-width: 280px;
+            --transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+
+        body {
+            background-color: var(--bg-body);
+            background-image: 
+                radial-gradient(circle at 0% 0%, rgba(99, 102, 241, 0.03) 0%, transparent 50%),
+                radial-gradient(circle at 100% 100%, rgba(139, 92, 246, 0.03) 0%, transparent 50%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            overflow-x: hidden;
+        }
+
+        /* --- Sidebar --- */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--bg-sidebar);
+            height: 100vh;
+            position: fixed;
+            left: 0; top: 0;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            transition: var(--transition);
+        }
+
+        .sidebar-brand {
+            padding: 2rem 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: white;
+            text-decoration: none;
+        }
+
+        .brand-logo {
+            width: 45px; height: 45px;
+            border-radius: 10px;
+            overflow: hidden;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        .brand-logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .brand-name { font-weight: 800; font-size: 1.25rem; letter-spacing: -0.5px; }
+
+        .nav-list { list-style: none; padding: 0 1rem; flex-grow: 1; }
+        .nav-item { margin-bottom: 4px; }
+        .nav-link {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px 16px;
+            color: var(--text-light);
+            text-decoration: none;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: var(--transition);
+        }
+
+        .nav-link:hover { color: white; background: rgba(255, 255, 255, 0.05); }
+        .nav-link.active { background: var(--primary); color: white; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3); }
+        .nav-link i { font-size: 1.1rem; width: 24px; text-align: center; }
+
+        .sidebar-footer { padding: 1.5rem; border-top: 1px solid rgba(255, 255, 255, 0.05); }
+        .logout-btn { color: #f87171; display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 700; padding: 12px; border-radius: 12px; transition: var(--transition); }
+        .logout-btn:hover { background: rgba(239, 68, 68, 0.1); }
+
+        /* --- Main Content --- */
+        .main-wrapper {
+            margin-left: var(--sidebar-width);
+            flex: 1;
+            width: calc(100% - var(--sidebar-width));
+            display: flex;
+            flex-direction: column;
+        }
+
+        .topbar {
+            height: 72px;
+            background: var(--bg-topbar);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2rem;
+            position: sticky; top: 0; z-index: 900;
+        }
+
+        .page-info h1 { font-size: 1.25rem; font-weight: 800; color: var(--text-main); }
+        
+        .user-profile {
+            display: flex; align-items: center; gap: 12px;
+            padding: 8px 16px;
+            border-radius: 50px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .user-profile:hover { border-color: var(--primary); background: rgba(255, 255, 255, 0.05); }
+        .user-avatar { width: 32px; height: 32px; background: var(--gradient-primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 800; font-size: 0.8rem; box-shadow: var(--shadow-glow); }
+        .user-name { font-size: 0.85rem; font-weight: 700; color: var(--text-main); }
+
+        .content-area { padding: 2rem; }
+
+        /* --- Reusable Components --- */
+        .card { background: var(--bg-card); border-radius: var(--radius-lg); border: 1px solid var(--border-color); padding: 1.5rem; box-shadow: var(--shadow-sm); }
+        .btn { padding: 10px 20px; border-radius: 10px; font-weight: 700; font-size: 0.9rem; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: var(--transition); text-decoration: none; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(79, 70, 229, 0.4); }
+        
+        /* Table Styles */
+        .data-table-wrapper { overflow-x: auto; margin-top: 1rem; }
+        .data-table { width: 100%; border-collapse: collapse; }
+        .data-table th { text-align: left; padding: 12px 16px; font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; border-bottom: 2px solid var(--bg-body); }
+        .data-table td { padding: 16px; font-size: 0.9rem; border-bottom: 1px solid var(--border-color); color: var(--text-main); }
+        .data-table tr:hover { background: rgba(255, 255, 255, 0.02); }
+
+        /* Badges */
+        .badge { padding: 6px 12px; border-radius: 50px; font-size: 0.75rem; font-weight: 800; text-transform: capitalize; display: inline-flex; align-items: center; gap: 5px; }
+        .badge-success { background: rgba(16, 185, 129, 0.1); color: #10b981; }
+        .badge-warning { background: rgba(245, 158, 11, 0.1); color: #f59e0b; }
+        .badge-danger { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
+        .badge-info { background: rgba(59, 130, 246, 0.1); color: #3b82f6; }
+
+        /* Form Styling */
+        .form-group { margin-bottom: 1.5rem; }
+        .form-label { display: block; font-size: 0.85rem; font-weight: 700; color: var(--text-muted); margin-bottom: 8px; }
+        .form-control { 
+            width: 100%; 
+            padding: 12px 16px; 
+            border-radius: 12px; 
+            border: 1px solid var(--border-color); 
+            background: rgba(2, 6, 23, 0.4); 
+            color: var(--text-main); 
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+        .form-control:focus { outline: none; border-color: var(--primary); background: rgba(2, 6, 23, 0.6); box-shadow: 0 0 0 4px var(--primary-soft); }
+        textarea.form-control { min-height: 120px; resize: vertical; }
+
+        /* Message Styling */
+        .alert { padding: 1rem; border-radius: var(--radius-md); margin-bottom: 2rem; display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 0.9rem; }
+        .alert-success { background: rgba(16, 185, 129, 0.1); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.2); }
+        .alert-error { background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2); }
+
+        @media (max-width: 1024px) {
+            .sidebar { transform: translateX(-100%); width: 260px; }
+            .sidebar.active { transform: translateX(0); }
+            .main-wrapper { margin-left: 0; width: 100%; }
+            .menu-toggle { display: block !important; }
+        }
+
+        .menu-toggle { display: none; background: transparent; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-main); }
+
+        /* --- Modal System --- */
+        .modal-backdrop {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.4); backdrop-filter: blur(8px);
+            z-index: 2000; display: none; align-items: center; justify-content: center;
+            opacity: 0; transition: opacity 0.3s ease;
+        }
+        .modal-backdrop.show { display: flex; opacity: 1; }
+        
+        .modal-container {
+            background: var(--bg-sidebar); 
+            width: 95%; max-width: 700px;
+            border-radius: 24px; box-shadow: var(--shadow-premium);
+            position: relative; overflow: hidden;
+            transform: translateY(20px); transition: transform 0.3s ease;
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(20px);
+        }
+        .modal-backdrop.show .modal-container { transform: translateY(0); }
+        
+        .modal-header {
+            padding: 1.5rem 2rem; border-bottom: 1px solid var(--border-color);
+            display: flex; justify-content: space-between; align-items: center;
+            background: var(--bg-body);
+        }
+        .modal-header h3 { font-size: 1.25rem; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 12px; }
+        
+        .modal-close {
+            width: 36px; height: 36px; border-radius: 50%;
+            background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color);
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; color: var(--text-muted); transition: var(--transition);
+        }
+        .modal-close:hover { background: rgba(239, 68, 68, 0.1); color: #dc2626; border-color: rgba(239, 68, 68, 0.2); }
+        
+        .modal-body { padding: 2rem; max-height: 80vh; overflow-y: auto; }
+        
+        /* Modal Content Helpers */
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem; }
+        .info-item label { display: block; font-size: 0.75rem; font-weight: 800; color: var(--text-light); text-transform: uppercase; margin-bottom: 4px; }
+        .info-item span { display: block; font-weight: 700; color: var(--text-main); font-size: 1rem; }
+        
+        .order-items-table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        .order-items-table th { text-align: left; padding: 12px; font-size: 0.75rem; color: var(--text-muted); border-bottom: 2px solid var(--bg-body); }
+        .order-items-table td { padding: 12px; font-size: 0.85rem; border-bottom: 1px solid var(--border-color); }
+
+        /* --- Premium Image Preview --- */
+        .premium-image-wrapper {
+            position: relative;
+            width: 48px; height: 48px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            background: var(--bg-body);
+            cursor: pointer;
+            transition: var(--transition);
+            flex-shrink: 0;
+        }
+        .premium-image-wrapper:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+            border-color: var(--primary);
+        }
+        .premium-image-wrapper img {
+            width: 100%; height: 100%;
+            object-fit: cover;
+            transition: var(--transition);
+        }
+        .premium-image-wrapper:hover img {
+            transform: scale(1.1);
+            filter: brightness(0.8);
+        }
+        .premium-image-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(79, 70, 229, 0.4);
+            backdrop-filter: blur(2px);
+            display: flex; align-items: center; justify-content: center;
+            color: white;
+            opacity: 0;
+            transition: var(--transition);
+            font-size: 0.8rem;
+        }
+        .premium-image-wrapper:hover .premium-image-overlay {
+            opacity: 1;
+        }
+
+        /* --- Lightbox --- */
+        .lightbox-backdrop {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(12px);
+            z-index: 3000; display: none; align-items: center; justify-content: center;
+            padding: 2rem; opacity: 0; transition: opacity 0.3s ease;
+        }
+        .lightbox-backdrop.show { display: flex; opacity: 1; }
+        .lightbox-container {
+            max-width: 90%; max-height: 90%;
+            position: relative;
+            transform: scale(0.9); transition: transform 0.3s ease;
+            display: flex; flex-direction: column; align-items: center;
+        }
+        .lightbox-backdrop.show .lightbox-container { transform: scale(1); }
+        .lightbox-container img {
+            max-width: 100%; max-height: 80vh; border-radius: 20px;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .lightbox-close {
+            position: absolute; top: -50px; right: 0;
+            color: white; font-size: 2rem; cursor: pointer;
+            transition: var(--transition); padding: 10px;
+        }
+        .lightbox-close:hover { transform: rotate(90deg); color: #ef4444; }
+        #lightbox-title { color: white; margin-top: 1.5rem; font-weight: 700; font-size: 1.25rem; letter-spacing: -0.5px; }
+
+        .contact-link {
+            text-decoration: none;
+            color: inherit;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .contact-link:hover {
+            color: var(--primary);
+            transform: translateX(3px);
+            opacity: 0.8;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <a href="{% url 'admin_dashboard' %}" class="sidebar-brand">
+            <div class="brand-logo">
+                <img src="{% static 'images/logo.png' %}" alt="Logo">
+            </div>
+            <span class="brand-name">Gado Admin</span>
+        </a>
+
+        <ul class="nav-list">
+            <li class="nav-item">
+                <a href="{% url 'admin_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">
+                    <i class="fa-solid fab fa-dashcube"></i>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+
+            {# Main Modules - Visible based on granular permissions OR superuser #}
+            {# Using 'admin' variable as views pass it from session admin_id #}
+            
+            {% if admin|has_perm:'products' %}
+            <li class="nav-item">
+                <a href="{% url 'admin_product_list' %}" class="nav-link {% if 'product' in request.path %}active{% endif %}">
+                    <i class="fa-solid fa-box-open"></i>
+                    <span>Products</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'admin_category_list' %}" class="nav-link {% if 'categor' in request.path %}active{% endif %}">
+                    <i class="fa-solid fa-tags"></i>
+                    <span>Categories</span>
+                </a>
+            </li>
+            {% endif %}
+
+            {% if admin|has_perm:'orders' %}
+            <li class="nav-item">
+                <a href="{% url 'admin_order_list' %}" class="nav-link {% if 'orders' in request.path %}active{% endif %}">
+                    <i class="fa-solid fa-bag-shopping"></i>
+                    <span>Orders</span>
+                </a>
+            </li>
+            {% endif %}
+
+            {% if admin|has_perm:'loans' %}
+            <li class="nav-item">
+                <a href="{% url 'loan_list' %}" class="nav-link {% if 'loans' in request.path %}active{% endif %}">
+                    <i class="fa-solid fa-hand-holding-dollar"></i>
+                    <span>Loans (Credits)</span>
+                </a>
+            </li>
+            {% endif %}
+
+            {% if admin|has_perm:'customers' %}
+            <li class="nav-item">
+                <a href="{% url 'admin_user_list' %}" class="nav-link {% if request.resolver_match.url_name == 'admin_user_list' %}active{% endif %}">
+                    <i class="fa-solid fa-users"></i>
+                    <span>Customers</span>
+                </a>
+            </li>
+            {% endif %}
+
+            {% if admin|has_perm:'messages' %}
+            <li class="nav-item">
+                <a href="{% url 'admin_inbox' %}" class="nav-link {% if request.resolver_match.url_name == 'admin_inbox' %}active{% endif %}" style="justify-content: space-between;">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <i class="fa-solid fa-message"></i>
+                        <span>Customer Messages</span>
+                    </div>
+                    {% if has_any_customer_messages %}
+                        <div style="width: 8px; height: 8px; background: #ef4444; border-radius: 50%; margin-right: 5px; box-shadow: 0 0 8px #ef4444;"></div>
+                    {% endif %}
+                </a>
+            </li>
+            {% endif %}
+
+            {# Management - Only for Super Star Admin (ID 1) #}
+            {% if admin.id == 1 %}
+            <li class="nav-item">
+                <a href="{% url 'admin_member_list' %}" class="nav-link {% if request.resolver_match.url_name == 'admin_member_list' %}active{% endif %}">
+                    <i class="fa-solid fa-user-shield"></i>
+                    <span>Management</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'analytics_dashboard' %}" class="nav-link {% if 'anylizes' in request.path %}active{% endif %}">
+                    <i class="fa-solid fa-chart-line"></i>
+                    <span> Analytics</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'expense_list' %}" class="nav-link {% if 'expenses' in request.path %}active{% endif %}">
+                    <i class="fa-solid fa-file-invoice-dollar"></i>
+                    <span>Operational Expenses</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'admin_audit_log' %}" class="nav-link {% if request.resolver_match.url_name == 'admin_audit_log' %}active{% endif %}">
+                    <i class="fa-solid fa-file-shield"></i>
+                    <span>Audit Logs</span>
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+
+        <div class="sidebar-footer">
+            <a href="{% url 'admin_logout' %}" class="logout-btn">
+                <i class="fa-solid fa-power-off"></i>
+                <span>Sign Out</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-wrapper">
+        <header class="topbar">
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <button class="menu-toggle" onclick="toggleSidebar()"><i class="fa-solid fa-bars-staggered"></i></button>
+                <div class="page-info">
+                    <h1>{% block page_title %}Dashboard Overview{% endblock %}</h1>
+                </div>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <!-- AI Assistant Button -->
+                <button id="ai-assistant-btn" onclick="openAIAssistant()" style="position: relative; background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%); border: none; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 8px 20px rgba(245, 158, 11, 0.4); transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); animation: aiPulse 2s ease-in-out infinite;">
+                    <i class="fa-solid fa-wand-magic-sparkles" style="color: white; font-size: 1.1rem;"></i>
+                    <div style="position: absolute; top: -4px; right: -4px; width: 12px; height: 12px; background: #10b981; border: 2px solid var(--bg-sidebar); border-radius: 50%; box-shadow: 0 0 12px rgba(16, 185, 129, 0.6);"></div>
+                </button>
+
+                <div class="user-profile">
+                    <div class="user-avatar">{{ admin.username|first|upper }}</div>
+                    <span class="user-name">{{ admin.get_full_name|default:admin.username }}</span>
+                    <i class="fa-solid fa-chevron-down" style="font-size: 0.7rem; color: var(--text-light);"></i>
+                </div>
+            </div>
+        </header>
+
+        <style>
+            @keyframes aiPulse {
+                0%, 100% { box-shadow: 0 8px 20px rgba(245, 158, 11, 0.4); }
+                50% { box-shadow: 0 8px 30px rgba(245, 158, 11, 0.7), 0 0 40px rgba(245, 158, 11, 0.3); }
+            }
+            
+            #ai-assistant-btn:hover {
+                transform: scale(1.1) rotate(5deg);
+                box-shadow: 0 12px 30px rgba(245, 158, 11, 0.6);
+            }
+        </style>
+
+        <main class="content-area">
+            {% if messages %}
+                {% for message in messages %}
+                <div class="alert {% if message.tags %}alert-{{ message.tags }}{% endif %}">
+                    <i class="fa-solid {% if message.tags == 'success' %}fa-circle-check{% else %}fa-circle-exclamation{% endif %}"></i>
+                    {{ message }}
+                </div>
+                {% endfor %}
+            {% endif %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <!-- Lightbox -->
+    <div class="lightbox-backdrop" id="lightbox">
+        <div class="lightbox-container">
+            <span class="lightbox-close"><i class="fa-solid fa-xmark"></i></span>
+            <img id="lightbox-img" src="" alt="Preview">
+            <div id="lightbox-title"></div>
+        </div>
+    </div>
+
+    <!-- Shared Modal (Info/Details) -->
+    <div class="modal-backdrop" id="infoModalBackdrop" onclick="closeModal(event)">
+        <div class="modal-container" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h3 id="modalTitle">Details</h3>
+                <button class="modal-close" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- Content injected via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden Sharing Template for Digital Receipt (Professional Admin Style) -->
+    <div id="sharing-receipt" style="position: fixed; left: -9999px; top: -9999px; width: 440px; padding: 0; background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%); color: white; border-radius: 24px; font-family: 'Plus Jakarta Sans', sans-serif; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.8); border: 2px solid rgba(99, 102, 241, 0.3); overflow: hidden;">
+        <!-- Header with geometric pattern -->
+        <div style="background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); padding: 25px 30px; position: relative; overflow: hidden;">
+            <div style="position: absolute; top: -20px; right: -20px; width: 100px; height: 100px; background: rgba(255,255,255,0.1); border-radius: 50%; filter: blur(20px);"></div>
+            <div style="position: absolute; bottom: -30px; left: -30px; width: 120px; height: 120px; background: rgba(255,255,255,0.05); border-radius: 50%; filter: blur(30px);"></div>
+            <div style="position: relative; z-index: 1; text-align: center;">
+                <div style="display: inline-flex; align-items: center; justify-content: center; width: 60px; height: 60px; background: rgba(255,255,255,0.15); border-radius: 16px; margin-bottom: 12px; backdrop-filter: blur(10px); border: 2px solid rgba(255,255,255,0.2);">
+                    <i class="fa-solid fa-store" style="font-size: 28px; color: white;"></i>
+                </div>
+                <h2 style="margin: 0; font-size: 28px; letter-spacing: 3px; font-weight: 900; color: white; text-shadow: 0 2px 10px rgba(0,0,0,0.2);">GADO STORE</h2>
+                <p style="font-size: 11px; color: rgba(255,255,255,0.9); margin: 8px 0 0 0; font-weight: 600; text-transform: uppercase; letter-spacing: 2px;">Administrative Digital Receipt</p>
+            </div>
+        </div>
+        
+        <!-- Order info -->
+        <div style="padding: 25px 30px; background: rgba(15, 23, 42, 0.5); border-bottom: 1px solid rgba(255,255,255,0.05);">
+            <div style="text-align: center;">
+                <div id="receipt-id" style="font-weight: 900; font-size: 20px; color: #6366f1; margin-bottom: 6px; letter-spacing: 1px;"></div>
+                <div id="receipt-date" style="font-size: 12px; color: #94a3b8; font-weight: 600;"></div>
+            </div>
+        </div>
+        
+        <!-- Items -->
+        <div style="padding: 20px 30px;">
+            <div style="font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 15px; display: flex; align-items: center; gap: 8px;">
+                <i class="fa-solid fa-box" style="color: #6366f1;"></i>
+                <span>Order Manifest</span>
+            </div>
+            <div id="receipt-items-container" style="background: rgba(15, 23, 42, 0.4); padding: 15px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05);"></div>
+        </div>
+        
+        <!-- Logistics -->
+        <div style="padding: 0 30px 20px;">
+            <div style="font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 15px; display: flex; align-items: center; gap: 8px;">
+                <i class="fa-solid fa-clipboard-list" style="color: #6366f1;"></i>
+                <span>Logistics Details</span>
+            </div>
+            <div style="background: rgba(15, 23, 42, 0.4); padding: 15px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05);">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 13px;">
+                    <div style="background: rgba(99, 102, 241, 0.1); padding: 10px 12px; border-radius: 8px; border-left: 3px solid #6366f1;">
+                        <div style="font-size: 10px; color: #94a3b8; margin-bottom: 4px; font-weight: 700;">STATUS</div>
+                        <div id="receipt-status" style="font-weight: 800; text-transform: uppercase; font-size: 12px; color: white;"></div>
+                    </div>
+                    <div style="background: rgba(99, 102, 241, 0.1); padding: 10px 12px; border-radius: 8px; border-left: 3px solid #6366f1;">
+                        <div style="font-size: 10px; color: #94a3b8; margin-bottom: 4px; font-weight: 700;">PAYMENT</div>
+                        <div id="receipt-payment" style="font-weight: 800; text-transform: uppercase; font-size: 12px; color: white;"></div>
+                    </div>
+                </div>
+                <div style="margin-top: 12px; padding: 10px 12px; background: rgba(255,255,255,0.02); border-radius: 8px;">
+                    <div style="font-size: 10px; color: #94a3b8; margin-bottom: 6px; font-weight: 700;">DELIVERY INFO</div>
+                    <div style="font-size: 12px; color: white; margin-bottom: 4px;"><i class="fa-solid fa-phone" style="width: 16px; color: #6366f1;"></i> <span id="receipt-phone" style="font-weight: 600;"></span></div>
+                    <div style="font-size: 12px; color: white;"><i class="fa-solid fa-location-dot" style="width: 16px; color: #6366f1;"></i> <span id="receipt-address" style="font-weight: 600;"></span></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Total -->
+        <div style="padding: 20px 30px; background: linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(79, 70, 229, 0.05) 100%); border-top: 2px solid rgba(99, 102, 241, 0.3);">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 14px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px;">Grand Total</span>
+                <span id="receipt-total-val" style="font-size: 28px; font-weight: 900; color: #6366f1; letter-spacing: -0.5px;"></span>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <div style="text-align: center; padding: 20px 30px; background: rgba(15, 23, 42, 0.8); border-top: 1px solid rgba(255,255,255,0.05);">
+            <div style="font-size: 10px; color: #64748b; font-weight: 600; line-height: 1.6;">
+                <i class="fa-solid fa-shield-halved" style="color: #6366f1;"></i>
+                Administrative Transaction Record<br>
+                <span style="color: #94a3b8; font-weight: 700;">www.gadostore.com</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal (Premium Design) -->
+    <div class="modal-backdrop" id="confirmModal">
+        <div class="modal-container" style="max-width: 420px; text-align: center; padding: 0; overflow: hidden;" onclick="event.stopPropagation()">
+            <div style="background: rgba(239, 68, 68, 0.05); padding: 2.5rem 1rem 2rem; display: flex; flex-direction: column; align-items: center; justify-content: center; border-bottom: 1px solid rgba(239, 68, 68, 0.1);">
+                <div style="width: 80px; height: 80px; background: rgba(239, 68, 68, 0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #ef4444; font-size: 2.5rem; box-shadow: 0 10px 15px -3px rgba(220, 38, 38, 0.1);">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <h3 id="confirmTitle" style="margin-top: 1.5rem; font-weight: 800; color: #ef4444; font-size: 1.5rem; letter-spacing: -0.025em;">Are you sure?</h3>
+            </div>
+            <div style="padding: 2rem; background: var(--bg-sidebar);">
+                <p id="confirmMessage" style="color: var(--text-muted); font-size: 1.05rem; margin-bottom: 2rem; line-height: 1.6;">This action cannot be undone.</p>
+                <div style="display: flex; gap: 1rem; justify-content: center;">
+                    <button class="btn" onclick="closeConfirmModal()" style="background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); color: var(--text-main); font-weight: 700; padding: 12px 24px; font-size: 0.95rem;">Cancel</button>
+                    <a id="confirmBtn" href="#" class="btn" style="background: #dc2626; color: white; font-weight: 700; padding: 12px 24px; box-shadow: 0 4px 12px rgba(220, 38, 38, 0.3); font-size: 0.95rem; display: flex; align-items: center; gap: 8px;">
+                        <span>Yes, Proceed</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Toggle Sidebar
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+            document.querySelector('.main-wrapper').classList.toggle('active');
+        }
+        
+        // Auto-close messages
+        setTimeout(() => {
+            const alerts = document.querySelectorAll('.alert');
+            alerts.forEach(alert => {
+                alert.style.opacity = '0';
+                setTimeout(() => alert.remove(), 500);
+            });
+        }, 4000);
+
+        /* --- Modal System Logic --- */
+        const infoModal = document.getElementById('infoModalBackdrop');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalBody = document.getElementById('modalBody');
+        const confirmModal = document.getElementById('confirmModal');
+
+        function openModal(title, content) {
+            if(!infoModal) return console.error('Info Modal not found');
+            modalTitle.innerHTML = title;
+            modalBody.innerHTML = content;
+            infoModal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal(e) {
+            if (infoModal) infoModal.classList.remove('show');
+            document.body.style.overflow = 'auto';
+        }
+
+        /* --- Confirmation Logic --- */
+        function confirmAction(url, title = 'Are you sure?', message = 'Do you really want to proceed?') {
+            if(!confirmModal) {
+                console.error('Confirmation Modal not found');
+                return true; // Fallback to default navigation
+            }
+            document.getElementById('confirmTitle').innerText = title;
+            document.getElementById('confirmMessage').innerText = message;
+            document.getElementById('confirmBtn').href = url;
+            confirmModal.classList.add('show');
+            return false; // Prevent default link behavior
+        }
+
+        function closeConfirmModal() {
+            if(confirmModal) confirmModal.classList.remove('show');
+        }
+
+        /* --- Lightbox Logic --- */
+        function openLightbox(imgUrl, title) {
+            if (!imgUrl) return;
+            const lb = document.getElementById('lightbox');
+            const lbImg = document.getElementById('lightbox-img');
+            const lbTitle = document.getElementById('lightbox-title');
+            
+            if(!lb) return;
+
+            lbImg.src = imgUrl;
+            lbTitle.innerText = title || 'Gado Store Preview';
+            lb.classList.add('show');
+            
+            // Close event handler
+            const closeHandler = () => lb.classList.remove('show');
+            
+            // Attach / Re-attach events
+            lb.onclick = (e) => {
+                if(e.target === lb || e.target.closest('.lightbox-close')) {
+                    closeHandler();
+                }
+            };
+        }
+
+        /* --- View Details Fetchers --- */
+        async function viewProductDetails(productId) {
+            openModal('<i class="fa-solid fa-spinner fa-spin"></i> Loading...', '<div style="text-align: center; padding: 3rem;"><i class="fa-solid fa-circle-notch fa-spin" style="font-size: 2rem; color: var(--primary);"></i></div>');
+            try {
+                const url = "{% url 'api_product_detail' 99999 %}".replace('99999', productId);
+                const res = await fetch(url);
+                if(!res.ok) throw new Error('API Error');
+                const data = await res.json();
+                
+                const html = `
+                    <div style="display: flex; gap: 2rem; align-items: start;">
+                        <div class="premium-image-wrapper" style="width: 200px; height: 200px; border-radius: 16px;" onclick="openLightbox('${data.image || ''}', '${data.name}')">
+                            ${data.image ? `<img src="${data.image}" style="width: 100%; height: 100%; object-fit: cover;">` : `<div style="height: 100%; display: flex; align-items: center; justify-content: center; color: var(--text-light);"><i class="fa-solid fa-image fa-2x"></i></div>`}
+                            <div class="premium-image-overlay" style="font-size: 1.5rem;"><i class="fa-solid fa-expand"></i></div>
+                        </div>
+                        <div style="flex: 1;">
+                            <h2 style="font-weight: 800; margin-bottom: 0.5rem; color: var(--text-main);">${data.name}</h2>
+                            <span class="badge ${data.available ? 'badge-success' : 'badge-danger'}" style="margin-bottom: 1.5rem;">${data.available ? 'Active' : 'Disabled'}</span>
+                            
+                            <div class="info-grid">
+                                <div class="info-item"><label>Category</label><span>${data.category}</span></div>
+                                <div class="info-item"><label>Selling Price</label><span style="color: var(--primary);">$${data.price}</span></div>
+                                <div class="info-item"><label>Original Price</label><span style="color: #ef4444;">$${data.original_price}</span></div>
+                                <div class="info-item"><label>Discount</label><span style="color: #10b981;">$${data.discount}</span></div>
+                                <div class="info-item"><label>Stock</label><span>${data.quantity} Units</span></div>
+                                <div class="info-item"><label>Created At</label><span>${data.created_at}</span></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border-color);">
+                        <label style="display: block; font-size: 0.75rem; font-weight: 800; color: var(--text-light); text-transform: uppercase; margin-bottom: 0.5rem;">Description</label>
+                        <p style="color: var(--text-muted); line-height: 1.6; font-size: 0.95rem;">${data.description || 'No description provided.'}</p>
+                    </div>
+                `;
+                openModal('<i class="fa-solid fa-box-open" style="color: var(--primary);"></i> Product Information', html);
+            } catch (err) {
+                console.error(err);
+                openModal('Error', 'Failed to load details.');
+            }
+        }
+
+        async function viewOrderDetails(orderId) {
+            openModal('<i class="fa-solid fa-spinner fa-spin"></i> Loading...', '<div style="text-align: center; padding: 3rem;"><i class="fa-solid fa-circle-notch fa-spin" style="font-size: 2rem; color: var(--primary);"></i></div>');
+            try {
+                const url = "{% url 'api_order_detail' 99999 %}".replace('99999', orderId);
+                const res = await fetch(url);
+                if(!res.ok) throw new Error('API Error');
+                const data = await res.json();
+                
+                let itemsHtml = '';
+                data.items.forEach(item => {
+                    itemsHtml += `
+                        <tr>
+                            <td style="width: 60px;">
+                                <div class="premium-image-wrapper" style="width: 40px; height: 40px; border-radius: 8px;">
+                                    ${item.image ? `<img src="${item.image}">` : `<i class="fa-solid fa-image"></i>`}
+                                </div>
+                            </td>
+                            <td>
+                                <div style="font-weight: 700; color: var(--text-main);">${item.product}</div>
+                                <div style="font-size: 0.75rem; color: var(--text-muted);">Qty: ${item.quantity} x $${item.price}</div>
+                            </td>
+                            <td style="text-align: right; font-weight: 700; color: var(--primary);">$${item.item_total}</td>
+                        </tr>
+                    `;
+                });
+
+                const html = `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 2rem; padding: 1.5rem; background: var(--bg-body); border-radius: 16px; border: 1px solid var(--border-color);">
+                        <div>
+                            <label style="display: block; font-size: 0.7rem; font-weight: 800; color: var(--text-light); text-transform: uppercase; margin-bottom: 8px;">Customer Information</label>
+                            <div style="font-weight: 700; color: var(--text-main); font-size: 1.1rem;">${data.customer}</div>
+                            <div class="print-hide" style="color: var(--text-muted); font-size: 0.85rem;">@${data.username}</div>
+                            <div class="print-hide" style="color: var(--text-muted); font-size: 0.85rem; margin-top: 4px;">
+                                ${data.is_superuser ? `
+                                <a href="mailto:${data.email}" class="contact-link" title="Send Email">
+                                    <i class="fa-solid fa-envelope" style="width: 18px;"></i> ${data.email}
+                                </a>
+                                ` : `
+                                <div style="display: flex; align-items: center; gap: 5px; opacity: 0.7;">
+                                    <i class="fa-solid fa-envelope" style="width: 18px;"></i> ${data.email}
+                                </div>
+                                `}
+                            </div>
+                            <div style="color: var(--text-muted); font-size: 0.85rem; margin-top: 4px;">
+                                <a href="https://wa.me/${data.phone ? data.phone.replace(/[^0-9]/g, '') : ''}" target="_blank" class="contact-link" title="Message on WhatsApp">
+                                    <i class="fa-brands fa-whatsapp" style="width: 18px; color: #25D366;"></i> ${data.phone || 'N/A'}
+                                </a>
+                            </div>
+                            <div style="color: var(--text-muted); font-size: 0.85rem; margin-top: 4px;"><i class="fa-solid fa-location-dot" style="width: 18px;"></i> ${data.address || 'N/A'}</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <label style="display: block; font-size: 0.7rem; font-weight: 800; color: var(--text-light); text-transform: uppercase; margin-bottom: 8px;">Order Logistics</label>
+                            <span class="badge badge-${data.status === 'delivered' ? 'success' : (data.status === 'pending' ? 'warning' : 'info')}" style="font-size: 0.8rem; padding: 6px 12px; margin-bottom: 8px;">${data.status.toUpperCase()}</span>
+                            <div style="font-size: 0.85rem; color: var(--text-muted);">${data.date}</div>
+                            <div style="font-size: 0.85rem; color: var(--primary); font-weight: 700; margin-top: 8px;"><i class="fa-solid fa-credit-card"></i> ${data.payment_method}</div>
+                        </div>
+                    </div>
+
+                    ${data.card_info ? `
+                    <div class="print-hide" style="margin-bottom: 2rem; padding: 1.5rem; background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.1); border-radius: 16px;">
+                        <label style="display: block; font-size: 0.7rem; font-weight: 800; color: #ef4444; text-transform: uppercase; margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
+                            <i class="fa-solid fa-shield-halved"></i> Payment Security (Superadmin Only)
+                        </label>
+                        <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 1.5rem;">
+                            <div>
+                                <div style="font-size: 0.75rem; color: var(--text-light); margin-bottom: 4px;">Card Number</div>
+                                <div style="font-family: monospace; font-size: 1.1rem; font-weight: 700; letter-spacing: 2px;">${data.card_info.number}</div>
+                            </div>
+                            <div>
+                                <div style="font-size: 0.75rem; color: var(--text-light); margin-bottom: 4px;">Expiry</div>
+                                <div style="font-weight: 700;">${data.card_info.expiry}</div>
+                            </div>
+                            <div>
+                                <div style="font-size: 0.75rem; color: var(--text-light); margin-bottom: 4px;">CVV</div>
+                                <div style="font-weight: 700; color: #ef4444;">${data.card_info.cvv}</div>
+                            </div>
+                        </div>
+                    </div>
+                    ` : ''}
+
+                    <h4 style="font-weight: 800; font-size: 0.9rem; margin-bottom: 1rem; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
+                        <i class="fa-solid fa-cart-shopping" style="color: var(--primary);"></i> Order Payload
+                    </h4>
+                    <table class="order-items-table">
+                        <thead>
+                            <tr><th>Product</th><th>Details</th><th style="text-align: right;">Subtotal</th></tr>
+                        </thead>
+                        <tbody>${itemsHtml}</tbody>
+                    </table>
+                    <div style="margin-top: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+                        <div style="display: flex; gap: 10px;">
+                            <button onclick="printOrderReceipt()" class="btn btn-secondary print-hide" style="padding: 10px 20px; border-radius: 12px; font-weight: 700; display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: var(--text-main);">
+                                <i class="fa-solid fa-print"></i> Print
+                            </button>
+                            <button onclick="shareAdminOrderAsImage()" class="btn btn-primary print-hide" id="admin-share-btn" style="padding: 10px 20px; border-radius: 12px; font-weight: 700; display: flex; align-items: center; gap: 8px;">
+                                <i class="fa-solid fa-share-nodes"></i> Share
+                            </button>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 15px;">
+                            <span style="font-weight: 800; color: var(--text-light);">TOTAL AMOUNT:</span>
+                            <span style="font-size: 1.5rem; font-weight: 900; color: var(--primary);">$${data.grand_total}</span>
+                        </div>
+                    </div>
+                `;
+                openModal('<i class="fa-solid fa-receipt" style="color: var(--primary);"></i> Order #'+data.id+' Details', html);
+
+                // Prepare Receipt Sharing Content (Admin Side - No emails/usernames)
+                document.getElementById('receipt-id').innerText = `#ORD-${data.id}`;
+                document.getElementById('receipt-date').innerText = data.date;
+                document.getElementById('receipt-status').innerText = data.status;
+                document.getElementById('receipt-phone').innerText = data.phone || 'N/A';
+                document.getElementById('receipt-address').innerText = data.address || 'N/A';
+                document.getElementById('receipt-payment').innerText = data.payment_method;
+                document.getElementById('receipt-total-val').innerText = `$${data.grand_total}`;
+                
+                let recContainer = document.getElementById('receipt-items-container');
+                recContainer.innerHTML = '';
+                
+                // Add items with images (re-using part of itemsHtml logic but simpler for receipt)
+                data.items.forEach(item => {
+                    recContainer.insertAdjacentHTML('beforeend', `
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 14px;">
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                ${item.image ? `<img src="${item.image}" style="width: 30px; height: 30px; border-radius: 4px; object-fit: cover;">` : ''}
+                                <span>${item.quantity}x ${item.product}</span>
+                            </div>
+                            <span style="font-weight: 600;">$${item.item_total}</span>
+                        </div>
+                    `);
+                });
+
+            } catch (err) {
+                console.error(err);
+                openModal('Error', 'Failed to load order details.');
+            }
+        }
+
+        function printOrderReceipt() {
+            const modalBody = document.getElementById('modalBody');
+            const printContent = modalBody.innerHTML;
+            
+            // Create a temporary hidden iframe for printing
+            const iframe = document.createElement('iframe');
+            iframe.style.position = 'fixed';
+            iframe.style.right = '0';
+            iframe.style.bottom = '0';
+            iframe.style.width = '0';
+            iframe.style.height = '0';
+            iframe.style.border = '0';
+            document.body.appendChild(iframe);
+            
+            const doc = iframe.contentWindow.document;
+            doc.write(`
+                <html>
+                    <head>
+                        <title>Order Receipt</title>
+                        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+                        <style>
+                            body { font-family: 'Inter', sans-serif; padding: 40px; color: #1e293b; background: white; }
+                            .print-hide { display: none !important; }
+                            table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+                            th { text-align: left; padding: 12px; border-bottom: 2px solid #e2e8f0; color: #64748b; font-size: 0.75rem; text-transform: uppercase; }
+                            td { padding: 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+                            .badge { padding: 4px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: 700; background: #f1f5f9; }
+                            .premium-image-wrapper img { width: 40px; height: 40px; border-radius: 6px; object-fit: cover; }
+                        </style>
+                    </head>
+                    <body>
+                        <div style="text-align: center; margin-bottom: 40px;">
+                            <h1 style="margin: 0; color: #4f46e5;">GADO STORE</h1>
+                            <p style="color: #64748b; font-size: 0.9rem;">Official Order Receipt</p>
+                        </div>
+                        ${printContent}
+                        <div style="margin-top: 50px; text-align: center; color: #94a3b8; font-size: 0.8rem; border-top: 1px solid #f1f5f9; padding-top: 20px;">
+                            Thank you for shopping with Gado Store!
+                        </div>
+                    </body>
+                </html>
+            `);
+            doc.close();
+            
+            iframe.contentWindow.focus();
+            setTimeout(() => {
+                iframe.contentWindow.print();
+                document.body.removeChild(iframe);
+            }, 500);
+        }
+
+        async function viewCustomerDetails(customerId) {
+            openModal('<i class="fa-solid fa-spinner fa-spin"></i> Loading...', '<div style="text-align: center; padding: 3rem;"><i class="fa-solid fa-circle-notch fa-spin" style="font-size: 2rem; color: var(--primary);"></i></div>');
+            try {
+                const url = "{% url 'api_customer_detail' 99999 %}".replace('99999', customerId);
+                const res = await fetch(url);
+                if(!res.ok) throw new Error('API Error');
+                const data = await res.json();
+                
+                const html = `
+                    <div style="display: flex; gap: 2rem; align-items: start;">
+                        <div style="width: 150px; height: 150px; background: var(--bg-body); border-radius: 50%; overflow: hidden; border: 4px solid var(--border-color); box-shadow: var(--shadow-premium);">
+                            ${data.image ? `<img src="${data.image}" style="width: 100%; height: 100%; object-fit: cover;">` : `<div style="height: 100%; display: flex; align-items: center; justify-content: center; background: var(--gradient-primary); color: white; font-size: 3rem; font-weight: 800;">${data.name.charAt(0)}</div>`}
+                        </div>
+                        <div style="flex: 1;">
+                            <h2 style="font-weight: 800; margin-bottom: 0.25rem; color: var(--text-main);">${data.name}</h2>
+                            <p style="color: var(--text-muted); font-weight: 600; margin-bottom: 1.5rem;">@${data.username}</p>
+                            
+                            <div class="info-grid">
+                                <div class="info-item">
+                                    <label>Email Address</label>
+                                    <span>
+                                        ${data.is_superuser ? `
+                                        <a href="mailto:${data.email}" class="contact-link" style="color: var(--primary);"><i class="fa-solid fa-envelope"></i> ${data.email}</a>
+                                        ` : `
+                                        <span style="display: flex; align-items: center; gap: 5px; opacity: 0.7;"><i class="fa-solid fa-envelope"></i> ${data.email}</span>
+                                        `}
+                                    </span>
+                                </div>
+                                <div class="info-item">
+                                    <label>Phone Number</label>
+                                    <span>
+                                        <a href="https://wa.me/${data.phone ? data.phone.replace(/[^0-9]/g, '') : ''}" target="_blank" class="contact-link" style="color: #25D366;">
+                                            <i class="fa-brands fa-whatsapp"></i> ${data.phone}
+                                        </a>
+                                    </span>
+                                </div>
+                                <div class="info-item"><label>Gender</label><span>${data.gender}</span></div>
+                                <div class="info-item"><label>Member Since</label><span>${data.joined_at}</span></div>
+                                <div class="info-item">
+                                    <label>Account Status</label>
+                                    <span class="badge ${data.is_active ? 'badge-success' : 'badge-danger'}" style="font-size: 0.75rem; padding: 6px 12px;">
+                                        <i class="fa-solid ${data.is_active ? 'fa-check-circle' : 'fa-ban'}"></i>
+                                        ${data.is_active ? 'ACTIVE' : 'INACTIVE'}
+                                    </span>
+                                </div>
+                                ${data.password ? `<div class="info-item"><label style="color:#ef4444;">Password</label><span style="font-family:monospace; background: rgba(239, 68, 68, 0.05); padding: 4px 8px; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.2); color: #ef4444;">${data.password}</span></div>` : ''}
+                                <div class="info-item">
+                                    <label>Loan Permission (Deyn)</label>
+                                    <span class="badge ${data.allow_load ? 'badge-success' : 'badge-danger'}" style="font-size: 0.75rem;">
+                                        <i class="fa-solid ${data.allow_load ? 'fa-check' : 'fa-xmark'}"></i>
+                                        ${data.allow_load ? 'ALLOWED' : 'BLOCKED'}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="margin-top: 1rem; padding: 1.5rem; background: var(--bg-body); border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 1.5rem;">
+                        <label style="display: block; font-size: 0.75rem; font-weight: 800; color: var(--text-light); text-transform: uppercase; margin-bottom: 0.5rem;">Shipping Address</label>
+                        <p style="color: var(--text-main); font-weight: 600; line-height: 1.6;">${data.address}</p>
+                    </div>
+
+                    <h4 style="font-weight: 800; font-size: 0.9rem; margin-bottom: 1rem; color: var(--text-main);">Order Statistics</h4>
+                    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem;">
+                        <div style="background: rgba(59, 130, 246, 0.1); padding: 1rem; border-radius: 16px; border: 1px solid rgba(59, 130, 246, 0.2);">
+                            <label style="display: block; font-size: 0.65rem; font-weight: 800; color: #3b82f6; text-transform: uppercase;">Total Orders</label>
+                            <span style="font-size: 1.25rem; font-weight: 900; color: #3b82f6;">${data.total_orders}</span>
+                        </div>
+                        <div style="background: rgba(16, 185, 129, 0.1); padding: 1rem; border-radius: 16px; border: 1px solid rgba(16, 185, 129, 0.2);">
+                            <label style="display: block; font-size: 0.65rem; font-weight: 800; color: #10b981; text-transform: uppercase;">Total Spent</label>
+                            <span style="font-size: 1.25rem; font-weight: 900; color: #10b981;">$${data.total_spent}</span>
+                        </div>
+                        <div style="background: rgba(245, 158, 11, 0.1); padding: 1rem; border-radius: 16px; border: 1px solid rgba(245, 158, 11, 0.2);">
+                            <label style="display: block; font-size: 0.65rem; font-weight: 800; color: #f59e0b; text-transform: uppercase;">Pending</label>
+                            <span style="font-size: 1.25rem; font-weight: 900; color: #f59e0b;">${data.pending_orders}</span>
+                        </div>
+                        <div style="background: rgba(239, 68, 68, 0.1); padding: 1rem; border-radius: 16px; border: 1px solid rgba(239, 68, 68, 0.2);">
+                            <label style="display: block; font-size: 0.65rem; font-weight: 800; color: #ef4444; text-transform: uppercase;">Total Load</label>
+                            <span style="font-size: 1.25rem; font-weight: 900; color: #ef4444;">$${data.total_load}</span>
+                        </div>
+                    </div>
+                    <div style="margin-top: 1rem; display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                        {% if admin.id == 1 %}
+                            <button onclick="confirmAction('/owner/users/impersonate/${data.id}/', 'Login as ${data.username}?', 'You are about to allow super admin to impersonate this user account. You will be redirected.')" class="btn" style="background: #e0e7ff; color: #4f46e5; padding: 8px 16px; font-weight: 700; border-radius: 8px; font-size: 0.8rem; display: flex; align-items: center; gap: 8px; border: 1px solid rgba(79, 70, 229, 0.2);">
+                                <i class="fa-solid fa-right-to-bracket"></i> Login As User
+                            </button>
+                        {% endif %}
+                        </div>
+                        <span style="font-size: 0.75rem; font-weight: 700; color: var(--text-light);">Last Order: <b style="color: var(--text-muted);">${data.last_order}</b></span>
+                    </div>
+                `;
+                openModal('<i class="fa-solid fa-user-tag" style="color: var(--primary);"></i> Customer Profile', html);
+            } catch (err) {
+                console.error(err);
+                openModal('Error', 'Failed to load customer details.');
+            }
+        }
+
+        async function viewAdminDetails(adminId) {
+            openModal('<i class="fa-solid fa-spinner fa-spin"></i> Loading Staff Info...', '<div style="text-align: center; padding: 4rem;"><i class="fa-solid fa-circle-notch fa-spin" style="font-size: 3rem; color: var(--primary);"></i><p style="margin-top: 1rem; color: var(--text-muted); font-weight: 600;">Fetching secure data...</p></div>');
+            try {
+                const urlTemplate = "{% url 'api_admin_detail' 99999 %}";
+                const url = urlTemplate.replace('99999', adminId);
+                
+                const res = await fetch(url);
+                if(!res.ok) throw new Error(`HTTP Error: ${res.status}`);
+                const data = await res.json();
+                
+                const html = `
+                    <div style="display: flex; gap: 2.5rem; align-items: flex-start; margin-bottom: 2rem;">
+                        <div style="position: relative;">
+                            <div style="width: 140px; height: 140px; background: var(--bg-body); border-radius: 24px; display: flex; align-items: center; justify-content: center; border: 4px solid var(--border-color); box-shadow: var(--shadow-premium); overflow: hidden;">
+                                <i class="fa-solid fa-user-shield" style="font-size: 4rem; color: var(--primary); opacity: 0.8;"></i>
+                            </div>
+                            <div style="position: absolute; bottom: -10px; right: -10px; width: 44px; height: 44px; background: ${data.is_active ? '#10b981' : '#ef4444'}; border: 4px solid var(--bg-sidebar); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; box-shadow: var(--shadow-md);">
+                                <i class="fa-solid ${data.is_active ? 'fa-check' : 'fa-xmark'}" style="font-size: 1.2rem;"></i>
+                            </div>
+                        </div>
+                        <div style="flex: 1; padding-top: 0.5rem;">
+                            <h2 style="font-weight: 900; font-size: 1.75rem; color: var(--text-main); margin-bottom: 0.25rem; letter-spacing: -0.02em;">${data.full_name || data.username}</h2>
+                            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 1.5rem;">
+                                <span style="color: var(--primary); font-weight: 800; font-size: 0.95rem;">@${data.username}</span>
+                                <span style="width: 4px; height: 4px; background: var(--text-light); border-radius: 50%;"></span>
+                                <span style="color: var(--text-muted); font-weight: 600; font-size: 0.9rem;">ID: #${data.id}</span>
+                            </div>
+                            
+                            <div class="info-grid" style="grid-template-columns: 1fr 1fr; gap: 1rem;">
+                                <div class="info-item" style="background: var(--bg-body); padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border-color);">
+                                    <label style="font-size: 0.65rem; color: var(--text-light);">Email Address</label>
+                                    <span style="font-size: 0.9rem; word-break: break-all;">${data.email}</span>
+                                </div>
+                                <div class="info-item" style="background: var(--bg-body); padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border-color);">
+                                    <label style="font-size: 0.65rem; color: var(--text-light);">Registration</label>
+                                    <span style="font-size: 0.9rem;">${data.date_joined}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+                        <div style="background: var(--bg-body); padding: 1.5rem; border-radius: 20px; border: 1px solid var(--border-color); position: relative; overflow: hidden;">
+                            <div style="position: absolute; top: -10px; right: -10px; font-size: 4rem; color: var(--primary); opacity: 0.03;"><i class="fa-solid fa-crown"></i></div>
+                            <label style="display: block; font-size: 0.75rem; font-weight: 800; color: var(--text-light); text-transform: uppercase; margin-bottom: 1rem; letter-spacing: 0.05em;">Security & Rights</label>
+                            
+                            <div style="display: flex; flex-direction: column; gap: 12px;">
+                                <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-color);">
+                                    <div style="display: flex; align-items: center; gap: 10px; color: ${data.is_superuser ? '#8b5cf6' : 'var(--text-muted)'};">
+                                        <i class="fa-solid fa-crown"></i> 
+                                        <span style="font-weight: 800; font-size: 0.85rem;">Super Administrator</span>
+                                    </div>
+                                    <span class="badge ${data.is_superuser ? 'badge-success' : ''}" style="background: ${data.is_superuser ? '' : 'rgba(255,255,255,0.05)'}; font-size: 0.65rem;">${data.is_superuser ? 'GRANT' : 'DENIED'}</span>
+                                </div>
+                                <div style="display: flex; align-items: center; justify-content: space-between;">
+                                    <div style="display: flex; align-items: center; gap: 10px; color: ${data.is_staff ? 'var(--primary)' : 'var(--text-muted)'};">
+                                        <i class="fa-solid fa-user-tie"></i> 
+                                        <span style="font-weight: 800; font-size: 0.85rem;">Staff Access</span>
+                                    </div>
+                                    <span class="badge ${data.is_staff ? 'badge-success' : ''}" style="background: ${data.is_staff ? '' : 'rgba(255,255,255,0.05)'}; font-size: 0.65rem;">${data.is_staff ? 'ACTIVE' : 'LOCKED'}</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div style="background: var(--bg-body); padding: 1.5rem; border-radius: 20px; border: 1px solid var(--border-color); position: relative; overflow: hidden;">
+                            <div style="position: absolute; top: -10px; right: -10px; font-size: 4rem; color: var(--primary); opacity: 0.03;"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                            <label style="display: block; font-size: 0.75rem; font-weight: 800; color: var(--text-light); text-transform: uppercase; margin-bottom: 1rem; letter-spacing: 0.05em;">Session Activity</label>
+                            
+                            <div style="display: flex; flex-direction: column; gap: 10px;">
+                                <div style="padding: 10px; background: rgba(255,255,255,0.02); border-radius: 12px;">
+                                    <div style="font-size: 0.7rem; color: var(--text-muted); margin-bottom: 4px;">Last Login Session</div>
+                                    <div style="font-weight: 800; color: var(--primary); font-size: 0.95rem;">${data.last_login}</div>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 8px; font-size: 0.75rem; color: var(--text-light); padding: 0 5px;">
+                                    <i class="fa-solid fa-circle-info" style="color: var(--primary);"></i>
+                                    <span>Audit logs available in monitoring tab.</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                openModal('<i class="fa-solid fa-shield-halved" style="color: var(--primary);"></i> Administrative Node Intelligence', html);
+            } catch (err) {
+                console.error('Staff View Error:', err);
+                openModal('System Error', `
+                    <div style="text-align: center; padding: 2rem;">
+                        <i class="fa-solid fa-circle-exclamation" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
+                        <h3 style="color: var(--text-main); margin-bottom: 0.5rem;">Fetch Operation Failed</h3>
+                        <p style="color: var(--text-muted); font-size: 0.9rem;">Encryption handshake or endpoint resolution error: ${err.message}</p>
+                    </div>
+                `);
+            }
+        }
+
+
+
+        async function editCustomer(customerId) {
+            openModal('<i class="fa-solid fa-spinner fa-spin"></i> Loading...', '<div style="text-align: center; padding: 3rem;"><i class="fa-solid fa-circle-notch fa-spin" style="font-size: 2rem; color: var(--primary);"></i></div>');
+            try {
+                // Fetch current data
+                const res = await fetch(`/owner/api/customers/${customerId}/`);
+                if(!res.ok) throw new Error('API Error');
+                const data = await res.json();
+                
+                // Construct Form
+                const html = `
+                    <form id="editCustomerForm" onsubmit="handleCustomerUpdate(event, ${customerId})">
+                        <div style="display: flex; gap: 2rem; margin-bottom: 2rem;">
+                            <div style="width: 120px; text-align: center;">
+                                <div class="premium-image-wrapper" style="width: 120px; height: 120px; border-radius: 50%; border: 4px solid var(--border-color); box-shadow: var(--shadow-premium); margin-bottom: 1rem; position: relative; overflow: visible;">
+                                    ${data.image ? `<img id="preview_img" src="${data.image}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">` : `<div id="preview_placeholder" style="width: 100%; height: 100%; background: var(--bg-body); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 2rem; color: var(--primary);">${data.name.charAt(0)}</div>`}
+                                    <label for="profile_upload" style="position: absolute; bottom: 0; right: 0; background: var(--primary); color: white; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 3px solid var(--bg-sidebar); box-shadow: var(--shadow-sm); transition: var(--transition);">
+                                        <i class="fa-solid fa-camera"></i>
+                                    </label>
+                                    <input type="file" id="profile_upload" name="image" style="display: none;" onchange="previewImage(this)">
+                                </div>
+                                <span style="font-size: 0.75rem; font-weight: 700; color: var(--text-light);">Profile Photo</span>
+                            </div>
+                            
+                            <div style="flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+                                <div class="form-group">
+                                    <label class="form-label">Full Name</label>
+                                    <input type="text" name="name" class="form-control" value="${data.name}" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Username</label>
+                                    <input type="text" name="username" class="form-control" value="${data.username}" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Email Address</label>
+                                    <input type="email" name="email" class="form-control" value="${data.email}" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Phone Number</label>
+                                    <input type="text" name="phone" class="form-control" value="${data.phone !== 'Not provided' ? data.phone : ''}">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="info-grid">
+                            <div class="form-group">
+                                <label class="form-label">Gender</label>
+                                <select name="gender" class="form-control">
+                                    <option value="nin" ${data.gender_value === 'nin' ? 'selected' : ''}>Male</option>
+                                    <option value="naag" ${data.gender_value === 'naag' ? 'selected' : ''}>Female</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" style="color: #ef4444;">Password</label>
+                                <div style="position: relative;">
+                                    <input type="text" name="password" class="form-control" value="${data.password || ''}" required style="padding-right: 40px; font-family: monospace;">
+                                    <i class="fa-solid fa-lock" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--text-light);"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Shipping Address</label>
+                            <textarea name="address" class="form-control" style="min-height: 80px;">${data.address !== 'No address on file' ? data.address : ''}</textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" style="display: flex; align-items: center; gap: 8px;">
+                                <i class="fa-solid fa-toggle-on" style="color: var(--primary);"></i> 
+                                Account Status
+                            </label>
+                            <div style="display: flex; gap: 1rem; padding: 1rem; background: var(--bg-body); border-radius: 12px; border: 1px solid var(--border-color);">
+                                <label style="flex: 1; display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 12px; background: ${data.is_active ? 'rgba(34, 197, 94, 0.1)' : 'var(--bg-sidebar)'}; border: 2px solid ${data.is_active ? '#22c55e' : 'var(--border-color)'}; border-radius: 8px; transition: var(--transition);">
+                                    <input type="radio" name="is_active" value="true" ${data.is_active ? 'checked' : ''} style="width: 18px; height: 18px; cursor: pointer;">
+                                    <div>
+                                        <div style="font-weight: 700; color: #22c55e;">Active</div>
+                                        <div style="font-size: 0.75rem; color: var(--text-muted);">Customer can login</div>
+                                    </div>
+                                </label>
+                                <label style="flex: 1; display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 12px; background: ${!data.is_active ? 'rgba(239, 68, 68, 0.1)' : 'var(--bg-sidebar)'}; border: 2px solid ${!data.is_active ? '#ef4444' : 'var(--border-color)'}; border-radius: 8px; transition: var(--transition);">
+                                    <input type="radio" name="is_active" value="false" ${!data.is_active ? 'checked' : ''} style="width: 18px; height: 18px; cursor: pointer;">
+                                    <div>
+                                        <div style="font-weight: 700; color: #ef4444;">Inactive</div>
+                                        <div style="font-size: 0.75rem; color: var(--text-muted);">Account suspended</div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" style="display: flex; align-items: center; gap: 8px;">
+                                <i class="fa-solid fa-hand-holding-dollar" style="color: #6366f1;"></i> 
+                                Loan Permission (Deyn)
+                            </label>
+                            <div style="padding: 1rem; background: var(--bg-body); border-radius: 12px; border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between;">
+                                <div>
+                                    <div style="font-weight: 700; color: var(--text-main);">Allow Customer to take Loans</div>
+                                    <div style="font-size: 0.75rem; color: var(--text-muted);">Enable this to allow this customer to use "Loan" payment method</div>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" name="allow_load" ${data.allow_load ? 'checked' : ''}>
+                                    <span class="slider round"></span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border-color);">
+                            <button type="button" class="btn" onclick="closeModal()" style="background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); color: var(--text-main);">Cancel</button>
+                            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save Changes</button>
+                        </div>
+                    </form>
+                `;
+                openModal('<i class="fa-solid fa-user-pen" style="color: var(--primary);"></i> Edit Customer', html);
+            } catch (err) {
+                console.error(err);
+                openModal('Error', 'Failed to load user for editing.');
+            }
+        }
+
+        async function handleCustomerUpdate(e, id) {
+            e.preventDefault();
+            const form = e.target;
+            const formData = new FormData(form);
+            const btn = form.querySelector('button[type="submit"]');
+            
+            // UI Feedback
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
+            btn.disabled = true;
+
+            try {
+                const res = await fetch(`/owner/api/customers/update/${id}/`, {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+                
+                if(data.success) {
+                    closeModal();
+                    // Show success toast (basic alert for now or reload)
+                    // Reload to reflect changes
+                    window.location.reload(); 
+                } else {
+                    alert('Error: ' + data.message);
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Network error occurred.');
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        function previewImage(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = document.getElementById('preview_img');
+                    const placeholder = document.getElementById('preview_placeholder');
+                    if(img) img.src = e.target.result;
+                    else {
+                        // If placeholder exists, replace with img
+                         if(placeholder) {
+                             placeholder.innerHTML = `<img id="preview_img" src="${e.target.result}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">`;
+                             placeholder.style.background = 'transparent';
+                             placeholder.id = ''; // remove ID used for placeholder
+                         }
+                    }
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        async function viewCategoryDetails(categoryId) {
+            openModal('<i class="fa-solid fa-spinner fa-spin"></i> Loading...', '<div style="text-align: center; padding: 3rem;"><i class="fa-solid fa-circle-notch fa-spin" style="font-size: 2rem; color: var(--primary);"></i></div>');
+            try {
+                const res = await fetch(`/owner/api/categories/${categoryId}/`);
+                if(!res.ok) throw new Error('API Error');
+                const data = await res.json();
+                
+                let productsHtml = '';
+                if (data.products && data.products.length > 0) {
+                    data.products.forEach(p => {
+                        productsHtml += `
+                            <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px; background: var(--bg-body); border-radius: 12px; margin-bottom: 8px; border: 1px solid var(--border-color);">
+                                <div style="display: flex; align-items: center; gap: 12px;">
+                                    <div class="premium-image-wrapper" style="width: 40px; height: 40px; border-radius: 8px;" onclick="openLightbox('${p.image || ''}', '${p.name.replace(/'/g, "\\'")}')">
+                                        ${p.image ? `<img src="${p.image}" style="width:100%; height:100%; object-fit:cover;">` : `<div style="height:100%; display:flex; align-items:center; justify-content:center; color:#ccc;"><i class="fa-solid fa-image"></i></div>`}
+                                        <div class="premium-image-overlay"><i class="fa-solid fa-expand"></i></div>
+                                    </div>
+                                    <div>
+                                        <div style="font-weight: 700; font-size: 0.85rem; color: var(--text-main);">${p.name}</div>
+                                        <div style="font-size: 0.75rem; color: var(--text-muted);">$${p.price} | ${p.quantity} In Stock</div>
+                                    </div>
+                                </div>
+                                <span class="badge ${p.available ? 'badge-success' : 'badge-danger'}" style="font-size: 0.65rem;">${p.available ? 'Active' : 'Disabled'}</span>
+                            </div>
+                        `;
+                    });
+                } else {
+                    productsHtml = '<div style="text-align: center; padding: 2rem; color: var(--text-light); font-size: 0.85rem;">Ma jiraan wax alaab ah oo ku jira qaybtan.</div>';
+                }
+
+                const html = `
+                    <div style="margin-bottom: 2rem;">
+                        <h2 style="font-weight: 800; margin-bottom: 0.5rem; color: var(--text-main);">${data.name}</h2>
+                        <div style="display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem;">
+                            <span class="badge badge-info" style="font-size: 0.75rem;"><i class="fa-solid fa-boxes-stacked"></i> ${data.product_count} Products</span>
+                            <span style="font-size: 0.75rem; font-weight: 700; color: var(--text-light);">Created: ${data.created_at}</span>
+                        </div>
+                        <div style="padding: 1rem; background: var(--bg-body); border-radius: 12px; border: 1px solid var(--border-color);">
+                            <label style="display: block; font-size: 0.7rem; font-weight: 800; color: var(--text-light); text-transform: uppercase; margin-bottom: 0.4rem;">Category Description</label>
+                            <p style="color: var(--text-muted); line-height: 1.5; font-size: 0.9rem; margin: 0;">${data.description}</p>
+                        </div>
+                    </div>
+                    
+                    <h4 style="font-weight: 800; font-size: 0.9rem; margin-bottom: 1rem; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
+                        <i class="fa-solid fa-layer-group" style="color: var(--primary);"></i> Products in this Category
+                    </h4>
+                    <div style="max-height: 300px; overflow-y: auto; padding-right: 5px;">
+                        ${productsHtml}
+                    </div>
+                `;
+                openModal('<i class="fa-solid fa-tags" style="color: var(--primary);"></i> Category Intelligence', html);
+            } catch (err) {
+                console.error('Category View Error:', err);
+                openModal('Error', `Failed to load details: ${err.message}`);
+            }
+        }
+
+        async function shareAdminOrderAsImage() {
+            const btn = document.getElementById('admin-share-btn');
+            const originalHtml = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generating...';
+            btn.disabled = true;
+
+            const receipt = document.getElementById('sharing-receipt');
+            
+            try {
+                const canvas = await html2canvas(receipt, {
+                    backgroundColor: '#0f172a',
+                    scale: 2,
+                    logging: false,
+                    useCORS: true // Important for external images
+                });
+
+                canvas.toBlob(async (blob) => {
+                    const file = new File([blob], 'Gado_Order_Admin_Receipt.png', { type: 'image/png' });
+                    
+                    if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+                        await navigator.share({
+                            files: [file],
+                            title: 'Order Tracking - Gado Store',
+                            text: 'Order details from Gado Store Admin.'
+                        });
+                    } else {
+                        const link = document.createElement('a');
+                        link.download = 'Gado_Order_Receipt.png';
+                        link.href = URL.createObjectURL(blob);
+                        link.click();
+                        showToast('Success', 'Receipt downloaded! You can now share it.');
+                    }
+                    
+                    btn.innerHTML = originalHtml;
+                    btn.disabled = false;
+                });
+            } catch (err) {
+                console.error('Sharing failed:', err);
+                btn.innerHTML = originalHtml;
+                btn.disabled = false;
+                showToast('Error', 'Sharing failed. Try printing instead.');
+            }
+        }
+
+        // Close modals on outside click
+        window.onclick = function(event) {
+            const modal = document.getElementById('infoModalBackdrop');
+            const confirmModal = document.getElementById('confirmModal');
+            if (event.target == modal) {
+                closeModal();
+            }
+            if (event.target == confirmModal) {
+                closeConfirmModal();
+            }
+        };
+    </script>
+    {% block extra_js %}{% endblock %}
+
+    {% if request.resolver_match.url_name != 'admin_inbox' %}
+    <!-- PREMIER FLOATING CALCULATOR TRIGGER -->
+    <div id="premier-calculator-toggle" onclick="toggleGadoCalculator(true)" style="position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px; background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.5); cursor: pointer; z-index: 9999; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); border: 1px solid rgba(255,255,255,0.2);">
+        <i class="fa-solid fa-calculator" style="color: white; font-size: 1.5rem;"></i>
+    </div>
+
+    <!-- GLOBAL SMART CALCULATOR (FLOATING) -->
+    <div id="calcModal" class="bi-calc-modal" style="opacity: 0; transform: translateY(20px); transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);">
+        <div class="modal-content" style="width: 320px; background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(20px); border-radius: 24px; border: 1px solid rgba(99, 102, 241, 0.3); box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.6); position: relative; overflow: hidden; display: flex; flex-direction: column;">
+            <div style="padding: 1rem; background: rgba(0,0,0,0.2); display: flex; justify-content: space-between; align-items: center;">
+                <div style="color: #fff; font-weight: 800; font-size: 0.8rem; display: flex; align-items: center; gap: 8px;">
+                    <i class="fa-solid fa-calculator" style="color: #6366f1;"></i> xisabiye
+                </div>
+                <button onclick="toggleGadoCalculator(false)" style="background: none; border: none; color: #ef4444; cursor: pointer; font-size: 1rem;"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <div style="padding: 1rem; flex-grow: 1; display: flex; flex-direction: column; gap: 0.75rem;">
+                <div style="background: rgba(0,0,0,0.3); padding: 1rem; border-radius: 16px; text-align: right; min-height: 80px; display: flex; flex-direction: column; justify-content: center;">
+                    <div id="calc-exp" style="color: #64748b; font-size: 0.8rem; font-weight: 700; min-height: 1.2rem; word-break: break-all;"></div>
+                    <div id="calc-result" style="color: #fff; font-size: 1.8rem; font-weight: 900; letter-spacing: -1px;">0</div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem;">
+                    <button class="calc-btn clear" onclick="calcInput('C')">C</button>
+                    <button class="calc-btn op" onclick="calcDelete()"><i class="fa-solid fa-delete-left"></i></button>
+                    <button class="calc-btn op" onclick="calcInput('%')">%</button>
+                    <button class="calc-btn op" onclick="calcInput('/')">/</button>
+                    
+                    <button class="calc-btn" onclick="calcInput('7')">7</button>
+                    <button class="calc-btn" onclick="calcInput('8')">8</button>
+                    <button class="calc-btn" onclick="calcInput('9')">9</button>
+                    <button class="calc-btn op" onclick="calcInput('*')">×</button>
+                    
+                    <button class="calc-btn" onclick="calcInput('4')">4</button>
+                    <button class="calc-btn" onclick="calcInput('5')">5</button>
+                    <button class="calc-btn" onclick="calcInput('6')">6</button>
+                    <button class="calc-btn op" onclick="calcInput('-')">-</button>
+                    
+                    <button class="calc-btn" onclick="calcInput('1')">1</button>
+                    <button class="calc-btn" onclick="calcInput('2')">2</button>
+                    <button class="calc-btn" onclick="calcInput('3')">3</button>
+                    <button class="calc-btn op" onclick="calcInput('+')">+</button>
+                    
+                    <button class="calc-btn" onclick="calcInput('0')" style="grid-column: span 2;">0</button>
+                    <button class="calc-btn" onclick="calcInput('.')">.</button>
+                    <button class="calc-btn op" style="background: #6366f1; color: #fff;" onclick="calcInput('=')">=</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .bi-calc-modal {
+            display: none;
+            position: fixed;
+            bottom: 100px;
+            right: 30px;
+            z-index: 10001 !important;
+        }
+        .calc-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #fff;
+            padding: 12px;
+            border-radius: 12px;
+            font-weight: 800;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .calc-btn:hover { background: rgba(255, 255, 255, 0.1); transform: scale(1.05); }
+        .calc-btn.op { background: rgba(99, 102, 241, 0.2); color: #818cf8; }
+        .calc-btn.clear { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+    </style>
+
+    <script>
+        // Global Smart Calculator Logic
+        let calcExpression = "";
+        function toggleGadoCalculator(show) {
+            const modal = document.getElementById('calcModal');
+            const toggleBtn = document.getElementById('premier-calculator-toggle');
+            if (!modal) return;
+
+            if (show) {
+                modal.style.display = 'block';
+                setTimeout(() => {
+                    modal.style.opacity = '1';
+                    modal.style.transform = 'translateY(0)';
+                    if(toggleBtn) toggleBtn.style.transform = 'rotate(45deg)';
+                }, 10);
+            } else {
+                modal.style.opacity = '0';
+                modal.style.transform = 'translateY(20px)';
+                if(toggleBtn) toggleBtn.style.transform = 'rotate(0deg)';
+                setTimeout(() => {
+                    modal.style.display = 'none';
+                }, 300);
+            }
+        }
+
+        function calcDelete() {
+            const expDiv = document.getElementById('calc-exp');
+            const resDiv = document.getElementById('calc-result');
+            calcExpression = calcExpression.slice(0, -1);
+            expDiv.innerText = calcExpression;
+            
+            if (calcExpression === "") {
+                resDiv.innerText = "0";
+                return;
+            }
+
+            try {
+                const tempExp = calcExpression.replace(/×/g, '*').replace(/%/g, '/100');
+                if (/[0-9\)]$/.test(tempExp) && /[\+\-\*\/]/.test(tempExp)) {
+                    const autoResult = eval(tempExp);
+                    resDiv.innerText = Number.isInteger(autoResult) ? autoResult : autoResult.toFixed(2);
+                }
+            } catch (e) {}
+        }
+
+        function calcInput(val) {
+            const expDiv = document.getElementById('calc-exp');
+            const resDiv = document.getElementById('calc-result');
+            if (!expDiv || !resDiv) return;
+
+            if (val === 'C') {
+                calcExpression = "";
+                expDiv.innerText = "";
+                resDiv.innerText = "0";
+            } else if (val === '=') {
+                if (!calcExpression) return;
+                try {
+                    const temp = calcExpression.replace(/×/g, '*').replace(/%/g, '/100');
+                    const result = eval(temp);
+                    resDiv.innerText = Number.isInteger(result) ? result : result.toFixed(2);
+                    calcExpression = result.toString();
+                    expDiv.innerText = "";
+                } catch (e) { resDiv.innerText = "Error"; }
+            } else {
+                if (val === '*') val = '×';
+                calcExpression += val;
+                expDiv.innerText = calcExpression;
+                try {
+                    const tempExp = calcExpression.replace(/×/g, '*').replace(/%/g, '/100');
+                    if (/[0-9\)]$/.test(tempExp) && (calcExpression.includes('%') || /[\+\-\*\/]/.test(tempExp))) {
+                        const autoResult = eval(tempExp);
+                        resDiv.innerText = Number.isInteger(autoResult) ? autoResult : autoResult.toFixed(2);
+                    }
+                } catch (e) {}
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            const modal = document.getElementById('calcModal');
+            if (modal && modal.style.display === 'block') {
+                if ((e.key >= '0' && e.key <= '9') || ['+', '-', '*', '/', '.', '(', ')', '%'].includes(e.key)) {
+                    calcInput(e.key);
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    calcInput('=');
+                } else if (e.key === 'Escape') {
+                    toggleGadoCalculator(false);
+                } else if (e.key === 'Backspace') {
+                    e.preventDefault();
+                    calcDelete();
+                }
+            }
+        });
+
+        // Close on backdrop click
+        window.addEventListener('click', (e) => {
+            const modal = document.getElementById('calcModal');
+            const toggle = document.getElementById('premier-calculator-toggle');
+            if (modal && modal.style.display === 'block') {
+                if (!modal.contains(e.target) && !toggle.contains(e.target)) {
+                    toggleGadoCalculator(false);
+                }
+            }
+        });
+    </script>
+    {% endif %}
+
+    <!-- AI Assistant Modal -->
+    {% include 'adminapp/_ai_assistant.html' %}
+</body>
+</html>

@@ -1,0 +1,734 @@
+{% extends 'coreapp/base.html' %}
+
+{% block title %}Home | Gado Store{% endblock %}
+
+{% block extra_styles %}
+<style>
+    /* --- Premier Hero Section --- */
+    .home-hero {
+        min-height: 100vh;
+        background: var(--bg-dark);
+        position: relative;
+        display: flex;
+        align-items: center;
+        padding: 4rem 5%;
+        overflow: hidden;
+    }
+
+    /* Gradient Mesh Background */
+    .mesh-gradient {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1;
+        opacity: 0.8;
+    }
+
+    .mesh-blob {
+        position: absolute;
+        width: 60vw;
+        height: 60vw;
+        border-radius: 50%;
+        filter: blur(100px);
+        mix-blend-mode: screen;
+        animation: meshMove 20s infinite alternate cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .mesh-1 { top: -20%; right: -10%; background: radial-gradient(circle, rgba(79, 70, 229, 0.4) 0%, transparent 70%); }
+    .mesh-2 { bottom: -10%; left: -5%; background: radial-gradient(circle, rgba(16, 185, 129, 0.2) 0%, transparent 70%); animation-delay: -5s; }
+    .mesh-3 { top: 20%; left: 30%; width: 40vw; height: 40vw; background: radial-gradient(circle, rgba(124, 58, 237, 0.3) 0%, transparent 70%); animation-delay: -10s; }
+
+    @keyframes meshMove {
+        0% { transform: translate(0, 0) scale(1) rotate(0deg); }
+        50% { transform: translate(-50px, 30px) scale(1.1) rotate(10deg); }
+        100% { transform: translate(30px, -20px) scale(0.9) rotate(-5deg); }
+    }
+
+    .hero-container {
+        display: grid;
+        grid-template-columns: 1.2fr 1fr;
+        gap: 6rem;
+        max-width: 1400px;
+        margin: 0 auto;
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        align-items: center;
+    }
+
+    .reveal-item {
+        opacity: 0;
+        transform: translateY(30px);
+        transition: all 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .reveal-item.active {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    .hero-badge-prem {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0.75rem 1.5rem;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 100px;
+        color: #e2e8f0;
+        font-size: 0.9rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        margin-bottom: 2.5rem;
+        backdrop-filter: blur(12px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+
+    .hero-badge-prem i { 
+        color: #10b981; 
+        filter: drop-shadow(0 0 8px #10b981);
+    }
+
+    .hero-title-prem {
+        font-size: clamp(3.8rem, 7vw, 6.5rem);
+        font-weight: 800;
+        line-height: 0.95;
+        margin-bottom: 2rem;
+        color: white;
+        letter-spacing: -3px;
+    }
+
+    .text-gradient {
+        background: linear-gradient(135deg, #ffffff 20%, #818cf8 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        display: inline-block;
+    }
+
+    .hero-desc-prem {
+        font-size: 1.25rem;
+        color: #94a3b8;
+        line-height: 1.8;
+        margin-bottom: 4rem;
+        max-width: 600px;
+    }
+
+    .btn-prem-primary {
+        position: relative;
+        background: var(--primary-gradient);
+        color: white;
+        padding: 1.4rem 3rem;
+        border-radius: 20px;
+        font-weight: 800;
+        font-size: 1.1rem;
+        text-decoration: none;
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        box-shadow: 0 20px 40px rgba(99, 102, 241, 0.2);
+        border: none;
+    }
+
+    .btn-prem-primary:hover {
+        transform: translateY(-8px) scale(1.02);
+        box-shadow: 0 30px 60px rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-prem-glass {
+        background: rgba(255, 255, 255, 0.03);
+        color: white;
+        padding: 1.4rem 3rem;
+        border-radius: 20px;
+        font-weight: 800;
+        font-size: 1.1rem;
+        text-decoration: none;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        backdrop-filter: blur(12px);
+        transition: all 0.4s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .btn-prem-glass:hover {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(255,255,255,0.3);
+        transform: translateY(-8px);
+    }
+
+    .hero-visual {
+        position: relative;
+        display: flex;
+        justify-content: center;
+        perspective: 1000px;
+    }
+
+    /* Floating Showcase Card in Hero */
+    .hero-glass-card {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02));
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 40px;
+        padding: 3rem;
+        backdrop-filter: blur(30px);
+        width: 100%;
+        max-width: 500px;
+        transform: rotateY(-15deg) rotateX(10deg);
+        box-shadow: -20px 40px 100px rgba(0,0,0,0.5);
+        animation: floatCard 6s infinite alternate ease-in-out;
+    }
+
+    @keyframes floatCard {
+        0% { transform: rotateY(-15deg) rotateX(10deg) translateY(20px); }
+        100% { transform: rotateY(-15deg) rotateX(10deg) translateY(-20px); }
+    }
+
+    .card-inner-glow {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: radial-gradient(circle at 50% -20%, rgba(255,255,255,0.2), transparent 70%);
+        pointer-events: none;
+        border-radius: inherit;
+    }
+
+    /* --- Floating Features Strip --- */
+    .features-container-prem {
+        max-width: 1300px;
+        margin: -4rem auto 6rem;
+        padding: 0 5%;
+        position: relative;
+        z-index: 10;
+    }
+
+    .features-grid-prem {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 2rem;
+    }
+
+    .feature-card-prem {
+        background: var(--bg-card);
+        backdrop-filter: blur(20px);
+        padding: 3rem 2.5rem;
+        border-radius: 35px;
+        border: 1px solid var(--glass-border);
+        box-shadow: var(--shadow-premium);
+        transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1.5rem;
+        text-decoration: none;
+    }
+
+    .feature-card-prem:hover {
+        transform: translateY(-15px);
+        background: rgba(30, 41, 59, 0.9);
+        box-shadow: 0 45px 80px -15px rgba(0,0,0,0.4);
+    }
+
+    .feature-icon-wrapper {
+        width: 70px;
+        height: 70px;
+        background: #1e293b;
+        color: white;
+        border-radius: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+        transition: all 0.5s ease;
+        box-shadow: 0 15px 30px rgba(15, 23, 42, 0.2);
+    }
+
+    .feature-card-prem:hover .feature-icon-wrapper {
+        transform: scale(1.1) rotate(10deg);
+        background: var(--primary);
+    }
+
+    .feature-card-prem h3 {
+        font-size: 1.4rem;
+        font-weight: 800;
+        color: white;
+    }
+
+    .feature-card-prem p {
+        color: #64748b;
+        font-size: 1.05rem;
+        line-height: 1.6;
+    }
+
+    /* --- Products Section & Header --- */
+    .products-section { 
+        padding: 10rem 5%;
+        background: var(--bg-dark);
+    }
+    
+    .section-header-prem { 
+        text-align: center; 
+        margin-bottom: 6rem;
+        max-width: 800px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+    
+    .section-tag-prem {
+        font-size: 0.9rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 3px;
+        color: var(--primary);
+        margin-bottom: 1.5rem;
+        display: inline-block;
+        padding: 0.6rem 1.5rem;
+        background: rgba(79, 70, 229, 0.05);
+        border-radius: 100px;
+        border: 1px solid rgba(79, 70, 229, 0.1);
+    }
+
+    .section-title-prem {
+        font-size: clamp(2.5rem, 5vw, 3.8rem);
+        font-weight: 800;
+        color: white;
+        letter-spacing: -2px;
+        line-height: 1.1;
+    }
+
+    /* --- Product Grid Upgrade --- */
+    .products-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 2rem;
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+
+    /* Trending Now Carousel Enhancement */
+    .trending-carousel-container {
+        overflow-x: auto;
+        padding-bottom: 2rem;
+        margin: 0 -1rem;
+        padding-left: 1rem;
+        padding-right: 1rem;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none; /* Firefox */
+        -ms-overflow-style: none; /* IE 10+ */
+        display: flex;
+        gap: 2rem;
+    }
+
+    .trending-carousel-container::-webkit-scrollbar {
+        display: none; /* Chrome, Safari, Opera */
+    }
+
+    .trending-carousel-container .product-card-prem {
+        flex: 0 0 300px;
+        scroll-snap-align: start;
+    }
+
+    .product-card-prem {
+        background: var(--bg-card);
+        border-radius: 30px;
+        overflow: hidden;
+        border: 1px solid var(--glass-border);
+        transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+    }
+
+    .product-card-prem:hover {
+        transform: translateY(-15px);
+        box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.4);
+        border-color: var(--primary);
+    }
+
+    .product-img-wrapper {
+        position: relative;
+        height: 350px;
+        overflow: hidden;
+        background: #0f172a;
+    }
+
+    .product-img-wrapper img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .product-card-prem:hover .product-img-wrapper img {
+        transform: scale(1.1);
+    }
+
+    .product-badge {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        background: rgba(255,255,255,0.9);
+        backdrop-filter: blur(8px);
+        padding: 0.6rem 1.2rem;
+        border-radius: 100px;
+        font-weight: 800;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: #0f172a;
+        z-index: 2;
+    }
+
+    .product-quick-actions {
+        position: absolute;
+        bottom: -20px;
+        left: 0;
+        width: 100%;
+        padding: 2rem;
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        opacity: 0;
+        transition: all 0.4s ease;
+        z-index: 3;
+    }
+
+    .product-card-prem:hover .product-quick-actions {
+        bottom: 0;
+        opacity: 1;
+    }
+
+    .btn-quick {
+        width: 50px;
+        height: 50px;
+        border-radius: 15px;
+        border: none;
+        background: var(--text-main);
+        color: #0f172a;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+
+    .btn-quick:hover {
+        background: #0f172a;
+        color: white;
+        transform: scale(1.1);
+    }
+
+    .product-info-prem {
+        padding: 2rem;
+    }
+
+    .product-category-prem {
+        font-size: 0.85rem;
+        color: #64748b;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        display: block;
+    }
+
+    .product-title-prem {
+        font-size: 1.4rem;
+        font-weight: 800;
+        color: white;
+        margin-bottom: 1rem;
+        line-height: 1.3;
+    }
+
+    .product-footer-prem {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 1.5rem;
+        border-top: 1px solid var(--border-color);
+    }
+
+    .product-price-prem {
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: #4f46e5;
+    }
+
+    /* --- Newsletter CTA Upgrade --- */
+    .newsletter-section-prem {
+        padding: 8rem 5%;
+        background: #0f172a;
+        position: relative;
+        overflow: hidden;
+        margin: 4rem 5%;
+        border-radius: 50px;
+        border: 1px solid var(--glass-border);
+    }
+
+    .newsletter-glow {
+        position: absolute;
+        width: 500px;
+        height: 500px;
+        background: radial-gradient(circle, rgba(79, 70, 229, 0.2) 0%, transparent 70%);
+        filter: blur(80px);
+        top: -250px;
+        right: -100px;
+    }
+
+    .newsletter-card-prem {
+        max-width: 800px;
+        margin: 0 auto;
+        text-align: center;
+        position: relative;
+        z-index: 2;
+    }
+
+    .newsletter-title-prem {
+        font-size: clamp(2.5rem, 5vw, 4rem);
+        font-weight: 800;
+        color: white;
+        margin-bottom: 1.5rem;
+        letter-spacing: -1px;
+    }
+
+    .newsletter-desc-prem {
+        color: #94a3b8;
+        font-size: 1.2rem;
+        margin-bottom: 3rem;
+        max-width: 600px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    .newsletter-form-prem {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 0.6rem;
+        border-radius: 25px;
+        display: flex;
+        gap: 10px;
+        backdrop-filter: blur(12px);
+        max-width: 600px;
+        margin: 0 auto;
+    }
+
+    .newsletter-input-prem {
+        flex: 1;
+        background: transparent;
+        border: none;
+        padding: 0 1.5rem;
+        color: white;
+        font-size: 1rem;
+        outline: none;
+    }
+
+    .btn-news {
+        background: var(--text-main);
+        color: #0f172a;
+        border: none;
+        padding: 1.2rem 2.5rem;
+        border-radius: 18px;
+        font-weight: 800;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .btn-news:hover {
+        transform: scale(1.05);
+        box-shadow: 0 10px 30px rgba(255,255,255,0.1);
+    }
+
+    @media (max-width: 968px) {
+        .hero-container { grid-template-columns: 1fr; text-align: center; gap: 4rem; }
+        .hero-actions-prem { justify-content: center; }
+        .hero-visual { display: flex; transform: scale(0.9); margin-top: 2rem; }
+        .hero-glass-card { transform: rotateY(0) rotateX(0); margin: 0 auto; }
+        .features-grid-prem { grid-template-columns: 1fr; gap: 1.5rem; }
+        .newsletter-form-prem { flex-direction: column; background: transparent; border: none; padding: 0; }
+        .newsletter-input-prem { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 1.2rem; border-radius: 20px; width: 100%; margin-bottom: 1rem; }
+        .btn-news { width: 100%; }
+        
+        /* Specific carousel adjustments for mobile */
+        .trending-carousel-container {
+            gap: 1.5rem;
+            margin: 0 -5%;
+            padding-left: 5%;
+            padding-right: 5%;
+        }
+        .trending-carousel-container .product-card-prem {
+            flex: 0 0 260px;
+        }
+        .product-img-wrapper {
+            height: 280px !important;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+    <!-- Premier Hero -->
+    <section class="home-hero">
+        <div class="mesh-gradient">
+            <div class="mesh-blob mesh-1"></div>
+            <div class="mesh-blob mesh-2"></div>
+            <div class="mesh-blob mesh-3"></div>
+        </div>
+        
+        <div class="hero-container">
+            <div class="hero-text-content">
+                <span class="hero-badge-prem reveal-item"><i class="fa-solid fa-gem"></i>products tayo leh</span>
+                <h1 class="hero-title-prem reveal-item" style="transition-delay: 0.1s;">Redefining <br><span class="text-gradient">E-Commerce.</span></h1>
+                <p class="hero-desc-prem reveal-item" style="transition-delay: 0.2s;">Discover a curated selection of products that blend style, quality, and innovation. Elevate your everyday with Gado Store.</p>
+                <div class="hero-actions-prem reveal-item" style="transition-delay: 0.3s; display: flex; gap: 1.5rem; flex-wrap: wrap;">
+                    <a href="#products" class="btn-prem-primary">
+                        Browse Collection
+                        <i class="fa-solid fa-arrow-right-long"></i>
+                    </a>
+                    <a href="{% url 'about' %}" class="btn-prem-glass">
+                        <i class="fa-solid fa-play"></i> 
+                        Our Story
+                    </a>
+                </div>
+            </div>
+            
+            <div class="hero-visual" style="transition-delay: 0.4s;">
+                <div class="hero-glass-card">
+                    <div class="card-inner-glow"></div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2rem;">
+                        <div style="width:50px; height:50px; background:rgba(255,255,255,0.1); border-radius:15px; border:1px solid rgba(255,255,255,0.2);"></div>
+                        <div style="padding: 0.6rem 1rem; background:rgba(16, 185, 129, 0.2); border-radius:12px; color:#10b981; font-weight:800; font-size:0.8rem;">Live Now</div>
+                    </div>
+                    <div style="height:200px; background:rgba(255,255,255,0.05); border-radius:25px; border:1px solid rgba(255,255,255,0.1); margin-bottom:2rem; display:flex; align-items:center; justify-content:center; overflow:hidden;">
+                         <i class="fa-solid fa-cube" style="font-size: 4rem; color: rgba(255,255,255,0.1);"></i>
+                    </div>
+                    <div style="height:12px; width:80%; background:rgba(255,255,255,0.1); border-radius:100px; margin-bottom:1rem;"></div>
+                    <div style="height:12px; width:40%; background:rgba(255,255,255,0.1); border-radius:100px;"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Floating Features -->
+    <div class="features-container-prem">
+        <div class="features-grid-prem">
+            <div class="feature-card-prem reveal-item">
+                <div class="feature-icon-wrapper"><i class="fa-solid fa-truck-fast"></i></div>
+                <div>
+                    <h3>Free Shipping</h3>
+                    <p>Experience seamless delivery on all orders over $50. Fast, reliable, and handled with care.</p>
+                </div>
+            </div>
+            <div class="feature-card-prem reveal-item" style="transition-delay: 0.1s;">
+                <div class="feature-icon-wrapper"><i class="fa-solid fa-shield-halved"></i></div>
+                <div>
+                    <h3>Secure Payment</h3>
+                    <p>Your security is our priority. Every transaction is 100% authenticated and encrypted.</p>
+                </div>
+            </div>
+            <div class="feature-card-prem reveal-item" style="transition-delay: 0.2s;">
+                <div class="feature-icon-wrapper"><i class="fa-solid fa-rotate-left"></i></div>
+                <div>
+                    <h3>Easy Returns</h3>
+                    <p>Shop with confidence. We offer a 30-day money back guarantee on all premium purchases.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Products Showcase -->
+    <section id="products" class="products-section">
+        <div class="section-header-prem reveal-item">
+            <span class="section-tag-prem">New Arrivals</span>
+            <h2 class="section-title-prem">Trending Now</h2>
+            <p style="color: var(--text-muted); margin-top: 1rem;">Swipe to explore our latest collection</p>
+        </div>
+        
+        <div class="trending-carousel-container">
+            {% for product in products %}
+            <div class="product-card-prem">
+                <div class="product-img-wrapper">
+                    {% if product.category %}
+                    <span class="product-badge">{{ product.category.name }}</span>
+                    {% endif %}
+                    
+                    {% if product.image %}
+                    <img src="{{ product.image.url }}" alt="{{ product.name }}">
+                    {% else %}
+                    <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.05); color: rgba(255, 255, 255, 0.1);">
+                        <i class="fa-solid fa-image" style="font-size: 5rem;"></i>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="product-quick-actions">
+                        <button class="btn-quick" title="Quick View"
+                            onclick="viewProduct(this)" 
+                            data-id="{{ product.id }}"
+                            data-title="{{ product.name }}"
+                            data-price="{{ product.price }}"
+                            data-desc="{{ product.description }}"
+                            data-image="{% if product.image %}{{ product.image.url }}{% else %}DEFAULT_ICON{% endif %}">
+                            <i class="fa-regular fa-eye"></i>
+                        </button>
+                        <button class="btn-quick" title="Add to Cart" onclick="showLoginPrompt()">
+                            <i class="fa-solid fa-cart-plus"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="product-info-prem">
+                    <span class="product-category-prem">{{ product.category.name|default:"General" }}</span>
+                    <h3 class="product-title-prem">{{ product.name }}</h3>
+
+                    <div class="product-footer-prem">
+                        <div class="product-price-prem">${{ product.price }}</div>
+                        <a href="javascript:void(0)" onclick="showLoginPrompt()" style="color: white; font-weight:800; text-decoration:none; font-size:0.9rem;">
+                            Order <i class="fa-solid fa-arrow-right-long" style="margin-left:5px; color: var(--primary);"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div style="grid-column: 1 / -1; text-align: center; padding: 8rem 2rem; background: rgba(255, 255, 255, 0.02); border-radius: 40px; border: 2px dashed var(--border-color);">
+                <div style="width: 120px; height: 120px; background: rgba(255, 255, 255, 0.05); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 2.5rem; color: var(--text-muted); font-size: 4rem; box-shadow: 0 15px 35px rgba(0,0,0,0.1);">
+                    <i class="fa-solid fa-box-open"></i>
+                </div>
+                <h3 style="color: white; font-size: 2rem; font-weight: 800; margin-bottom: 1rem;">Collection Empty</h3>
+                <p style="color: var(--text-muted); font-size: 1.1rem;">We are hand-selecting new pieces for your collection. Stay tuned.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- Newsletter -->
+    <section class="newsletter-section-prem reveal-item">
+        <div class="newsletter-glow"></div>
+        <div class="newsletter-card-prem">
+            <h2 class="newsletter-title-prem">Join the Elite Club</h2>
+            <p class="newsletter-desc-prem">Subscribe to our premier newsletter for early access to new drops, exclusive member-only collections, and world-class insights.</p>
+            <form class="newsletter-form-prem" onsubmit="event.preventDefault(); alert('Welcome to the Gado elite!');">
+                <input type="email" class="newsletter-input-prem" placeholder="Your premium email address" required>
+                <button type="submit" class="btn-news">Subscribe Now</button>
+            </form>
+        </div>
+    </section>
+
+    <script>
+        // Intersection Observer for Reveal Animations
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.reveal-item').forEach(el => observer.observe(el));
+    </script>
+{% endblock %}

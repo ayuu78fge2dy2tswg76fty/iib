@@ -1,0 +1,873 @@
+{% extends 'adminapp/base.html' %}
+
+{% block title %} anylizes Business  | Gado Admin{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .bi-grid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .bi-card {
+        background: rgba(15, 23, 42, 0.6);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        padding: 1.75rem;
+        border-radius: 28px;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        position: relative;
+        overflow: hidden;
+        transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 180px;
+        box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+    }
+
+    .bi-card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; width: 100%; height: 6px;
+        background: linear-gradient(90deg, #6366f1, #a78bfa);
+        z-index: 10;
+        opacity: 0.8;
+    }
+
+    .bi-card:hover {
+        transform: translateY(-10px) scale(1.02);
+        background: rgba(15, 23, 42, 0.8);
+        border-color: rgba(99, 102, 241, 0.4);
+        box-shadow: 0 25px 50px -12px rgba(99, 102, 241, 0.25), 
+                    inset 0 0 20px rgba(99, 102, 241, 0.05);
+    }
+
+    /* Theme specific glows */
+    .bi-card.assets { border-color: rgba(167, 139, 250, 0.2); }
+    .bi-card.assets::before { background: linear-gradient(90deg, #8b5cf6, #d8b4fe); }
+    .bi-card.assets:hover { box-shadow: 0 25px 50px -12px rgba(139, 92, 246, 0.25); border-color: rgba(139, 92, 246, 0.4); }
+
+    .bi-card.revenue { border-color: rgba(99, 102, 241, 0.2); }
+    .bi-card.revenue::before { background: linear-gradient(90deg, #6366f1, #818cf8); }
+    .bi-card.revenue:hover { box-shadow: 0 25px 50px -12px rgba(99, 102, 241, 0.25); border-color: rgba(99, 102, 241, 0.4); }
+
+    .bi-card.profit { border-color: rgba(16, 185, 129, 0.2); }
+    .bi-card.profit::before { background: linear-gradient(90deg, #10b981, #34d399); }
+    .bi-card.profit:hover { box-shadow: 0 25px 50px -12px rgba(16, 185, 129, 0.25); border-color: rgba(16, 185, 129, 0.4); }
+
+    .bi-card.expense { border-color: rgba(239, 68, 68, 0.2); }
+    .bi-card.expense::before { background: linear-gradient(90deg, #ef4444, #f87171); }
+    .bi-card.expense:hover { box-shadow: 0 25px 50px -12px rgba(239, 68, 68, 0.25); border-color: rgba(239, 68, 68, 0.4); }
+
+    .bi-card.loan { border-color: rgba(245, 158, 11, 0.2); }
+    .bi-card.loan::before { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+    .bi-card.loan:hover { box-shadow: 0 25px 50px -12px rgba(245, 158, 11, 0.25); border-color: rgba(245, 158, 11, 0.4); }
+
+    .bi-label {
+        font-size: 0.7rem;
+        font-weight: 800;
+        color: rgba(255, 255, 255, 0.5);
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+        margin-bottom: 0.25rem;
+        display: block;
+    }
+
+    .bi-value {
+        font-size: 2.2rem;
+        font-weight: 900;
+        color: #fff;
+        display: block;
+        letter-spacing: -1px;
+        line-height: 1;
+        margin: 0.5rem 0;
+    }
+
+    .bi-sub-label {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        font-weight: 600;
+    }
+
+    .chart-container {
+        background: linear-gradient(135deg, rgba(15, 23, 42, 0.7) 0%, rgba(30, 41, 59, 0.6) 100%);
+        backdrop-filter: blur(12px);
+        border-radius: 24px;
+        border: 1px solid rgba(99, 102, 241, 0.2);
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.2), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+        position: relative;
+        overflow: hidden;
+        transition: all 0.3s ease;
+    }
+
+    .chart-container:hover {
+        border-color: rgba(99, 102, 241, 0.4);
+        box-shadow: 0 25px 30px -5px rgba(99, 102, 241, 0.2), 0 15px 15px -5px rgba(0, 0, 0, 0.3);
+    }
+
+    .chart-container::after {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(99, 102, 241, 0.05) 0%, transparent 70%);
+        pointer-events: none;
+    }
+
+    .data-table-wrapper {
+        background: rgba(30, 41, 59, 0.4);
+        border-radius: 24px;
+        padding: 1.5rem;
+    }
+
+    .card-header-flex {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+
+    .trend-indicator {
+        font-size: 0.8rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .up { color: #10b981; }
+    .down { color: #ef4444; }
+
+    @media (max-width: 1200px) {
+        .bi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 600px) {
+        .bi-grid { grid-template-columns: 1fr; }
+    }
+    .modal-content {
+        min-width: 400px;
+        min-height: 300px;
+    }
+
+    .bi-modal {
+        display: none;
+        position: fixed;
+        top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(0,0,0,0.85);
+        z-index: 10000;
+        overflow-y: auto;
+        padding: 50px 0;
+    }
+
+</style>
+{% endblock %}
+
+{% block content %}
+{% if missing_cost_info > 0 %}
+<div style="background: rgba(245, 158, 11, 0.1); border: 1px solid #f59e0b; padding: 1rem 1.5rem; border-radius: 16px; margin-bottom: 2rem; display: flex; align-items: center; gap: 15px;">
+    <i class="fa-solid fa-triangle-exclamation" style="color: #f59e0b; font-size: 1.5rem;"></i>
+    <div>
+        <h5 style="margin: 0; color: #f59e0b; font-weight: 800;">Action Required: Missing Cost Prices</h5>
+        <p style="margin: 2px 0 0; font-size: 0.85rem; color: var(--text-light);">You have <b>{{ missing_cost_info }}</b> products in stock with $0.00 Original Price. Your Inventory Worth and Gross Profit will be incorrect until you edit them and add the cost price.</p>
+    </div>
+    <a href="{% url 'admin_product_list' %}" class="btn" style="margin-left: auto; background: #f59e0b; color: #fff; font-size: 0.75rem;">Fix Now</a>
+</div>
+{% endif %}
+<div style="margin-bottom: 2.5rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+            <h2 style="font-weight: 900; font-size: 1.75rem; color: var(--text-main); letter-spacing: -0.5px;">Business Intelligence</h2>
+            <p style="color: var(--text-muted); font-weight: 600;">Executive summary of Gado Store's financial health.</p>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <button onclick="toggleGadoCalculator(true)" class="btn" style="background: #6366f1; color: #fff; display: flex; align-items: center; gap: 8px; font-weight: 700;">
+                <i class="fa-solid fa-calculator"></i> Calculator
+            </button>
+             <a href="{% url 'export_analytics_excel' %}" class="btn" style="background: #10b981; color: #fff; display: flex; align-items: center; gap: 8px; font-weight: 700;">
+                <i class="fa-solid fa-file-excel"></i> Export
+            </a>
+             <span class="badge" style="background: rgba(99, 102, 241, 0.1); color: #818cf8; padding: 10px 20px; border-radius: 12px; font-size: 0.9rem;"><i class="fa-solid fa-calendar-check" style="margin-right: 8px;"></i> Last 30 Days</span>
+        </div>
+    </div>
+</div>
+
+
+<!-- Key Performance Indicators -->
+<div class="bi-grid">
+    <div class="bi-card assets">
+        <div style="position: relative; z-index: 5;">
+            <label class="bi-label">Total Assets</label>
+            <div style="display: flex; justify-content: space-between; align-items: flex-end;">
+                <span class="bi-value" style="color: #d8b4fe;">${{ metrics.inventory_valuation|floatformat:2 }}</span>
+                <a href="{% url 'admin_product_list' %}" class="btn" style="padding: 4px 12px; font-size: 0.65rem; background: rgba(139, 92, 246, 0.2); color: #d8b4fe; border-radius: 8px; border: 1px solid rgba(139, 92, 246, 0.3); text-transform: uppercase; font-weight: 800;">
+                    Stock
+                </a>
+            </div>
+            <div class="bi-sub-label" style="opacity: 0.7;">Inventory worth (Cost Price)</div>
+        </div>
+        <i class="fa-solid fa-vault" style="position: absolute; right: -15px; bottom: -15px; font-size: 6rem; opacity: 0.05; color: #8b5cf6; transform: rotate(-15deg);"></i>
+    </div>
+
+    <div class="bi-card revenue">
+        <div style="position: relative; z-index: 5;">
+            <label class="bi-label">Total Revenue</label>
+            <div style="display: flex; justify-content: space-between; align-items: flex-end;">
+                <span class="bi-value">${{ metrics.revenue|floatformat:2 }}</span>
+                <button onclick="showRevenueDetails()" class="btn" style="padding: 4px 12px; font-size: 0.65rem; background: rgba(99, 102, 241, 0.2); color: #818cf8; border-radius: 8px; border: 1px solid rgba(99, 102, 241, 0.3); text-transform: uppercase; font-weight: 800;">
+                    View
+                </button>
+            </div>
+            <div class="bi-sub-label" style="opacity: 0.7;">Gross earnings from sales</div>
+        </div>
+        <i class="fa-solid fa-money-bill-trend-up" style="position: absolute; right: -15px; bottom: -15px; font-size: 6rem; opacity: 0.03; color: #6366f1; transform: rotate(-15deg);"></i>
+    </div>
+
+    <div class="bi-card profit">
+        <div style="position: relative; z-index: 5;">
+            <label class="bi-label">Net Profit</label>
+            <div style="display: flex; justify-content: space-between; align-items: flex-end;">
+                <span class="bi-value" style="color: #34d399;">${{ metrics.net_profit|floatformat:2 }}</span>
+                <button onclick="showProfitBreakdown()" class="btn" style="padding: 4px 12px; font-size: 0.65rem; background: rgba(16, 185, 129, 0.2); color: #34d399; border-radius: 8px; border: 1px solid rgba(16, 185, 129, 0.3); text-transform: uppercase; font-weight: 800;">
+                    Eeg
+                </button>
+            </div>
+            <div class="bi-sub-label" style="opacity: 0.7;">Revenue minus costs & expenses</div>
+        </div>
+        <i class="fa-solid fa-chart-line" style="position: absolute; right: -15px; bottom: -15px; font-size: 6rem; opacity: 0.05; color: #10b981; transform: rotate(-15deg);"></i>
+    </div>
+
+    <div class="bi-card expense">
+        <div style="position: relative; z-index: 5;">
+            <label class="bi-label">Operational Expenses</label>
+            <div style="display: flex; justify-content: space-between; align-items: flex-end;">
+                <span class="bi-value" style="color: #f87171;">${{ metrics.expenses|floatformat:2 }}</span>
+                <a href="{% url 'expense_list' %}" class="btn" style="padding: 4px 12px; font-size: 0.65rem; background: rgba(239, 68, 68, 0.2); color: #f87171; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.3); text-transform: uppercase; font-weight: 800;">
+                    Manage
+                </a>
+            </div>
+            <div class="bi-sub-label" style="opacity: 0.7;">Salaries, Rent, Utilities etc.</div>
+        </div>
+        <i class="fa-solid fa-receipt" style="position: absolute; right: -15px; bottom: -15px; font-size: 6rem; opacity: 0.05; color: #ef4444; transform: rotate(-15deg);"></i>
+    </div>
+
+    <div class="bi-card loan">
+        <div style="position: relative; z-index: 5;">
+            <label class="bi-label">Loan Exposure</label>
+            <div style="display: flex; justify-content: space-between; align-items: flex-end;">
+                <span class="bi-value" style="color: #fbbf24;">${{ metrics.loan_exposure|floatformat:2 }}</span>
+                <button onclick="showLoanBreakdown()" class="btn" style="padding: 4px 12px; font-size: 0.65rem; background: rgba(245, 158, 11, 0.2); color: #fbbf24; border-radius: 8px; border: 1px solid rgba(245, 158, 11, 0.3); text-transform: uppercase; font-weight: 800;">
+                    Check
+                </button>
+            </div>
+            <div class="bi-sub-label" style="opacity: 0.7;">Outstanding customer credit</div>
+        </div>
+        <i class="fa-solid fa-users-viewfinder" style="position: absolute; right: -15px; bottom: -15px; font-size: 6rem; opacity: 0.05; color: #f59e0b; transform: rotate(-15deg);"></i>
+    </div>
+</div>
+
+<!-- Secondary Metrics -->
+<div class="bi-grid" style="grid-template-columns: repeat(4, 1fr); margin-bottom: 3rem;">
+    <div style="background: rgba(255,255,255,0.03); padding: 1.25rem; border-radius: 20px; border: 1px solid var(--border-color);">
+        <label class="bi-label" style="font-size: 0.65rem;">Risk Status</label>
+        <span style="display: block; font-weight: 800; font-size: 1.1rem; color: {% if metrics.net_profit_loan_adjusted > 0 %}#10b981{% else %}#ef4444{% endif %};">
+            {% if metrics.net_profit_loan_adjusted > 0 %}Healthy{% else %}At Risk{% endif %}
+        </span>
+    </div>
+    <div style="background: rgba(255,255,255,0.03); padding: 1.25rem; border-radius: 20px; border: 1px solid var(--border-color);">
+        <label class="bi-label" style="font-size: 0.65rem;">Order Conv. Rate</label>
+        <span style="display: block; font-weight: 800; font-size: 1.1rem;">{{ metrics.completed_orders }} / {{ metrics.total_orders }}</span>
+    </div>
+    <div style="background: rgba(255,255,255,0.03); padding: 1.25rem; border-radius: 20px; border: 1px solid var(--border-color);">
+        <label class="bi-label" style="font-size: 0.65rem;">Active Customers</label>
+        <span style="display: block; font-weight: 800; font-size: 1.1rem;">{{ metrics.total_customers }}</span>
+    </div>
+    <div style="background: rgba(255,255,255,0.03); padding: 1.25rem; border-radius: 20px; border: 1px solid var(--border-color);">
+        <label class="bi-label" style="font-size: 0.65rem;">Unfulfilled Orders</label>
+        <span style="display: block; font-weight: 800; font-size: 1.1rem; color: #f59e0b;">{{ metrics.pending_orders }}</span>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2rem; margin-bottom: 2rem;">
+    <!-- Performance Chart -->
+    <div class="chart-container">
+        <div class="card-header-flex">
+            <h4 style="font-weight: 800; margin: 0;">Revenue vs. Net Profit</h4>
+            <div class="trend-indicator up">
+                <i class="fa-solid fa-caret-up"></i>
+                <span>Last 30 Days trend</span>
+            </div>
+        </div>
+        <div style="height: 350px;">
+            <canvas id="performanceChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Category Performance -->
+    <div class="chart-container">
+        <h4 style="font-weight: 800; margin-bottom: 1.5rem;">Category Analysis</h4>
+        <div style="display: flex; flex-direction: column; gap: 1rem;">
+            {% for cat in categories %}
+            <div style="padding: 1rem; background: rgba(255,255,255,0.02); border-radius: 16px; border-left: 4px solid var(--primary);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                    <span style="font-weight: 800; font-size: 0.9rem;">{{ cat.name }}</span>
+                    <span style="font-weight: 900; color: var(--primary); font-size: 0.8rem;">${{ cat.total_revenue|default:0|floatformat:0 }}</span>
+                </div>
+                <div style="font-size: 0.7rem; color: var(--text-light); text-transform: uppercase; font-weight: 700;">
+                    {{ cat.total_sold|default:0 }} Items Sold • {{ cat.product_count }} Products
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Revenue Details Modal -->
+<div id="revenueModal" class="bi-modal">
+    <div class="modal-content" style="max-width: 1000px; margin: 30px auto; background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border-radius: 28px; border: 1px solid rgba(99, 102, 241, 0.4); box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.8); position: relative; display: flex; flex-direction: column;">
+        <!-- Header -->
+        <div class="modal-header" style="padding: 2rem; border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h3 style="margin: 0; font-weight: 900; font-size: 1.75rem; color: #6366f1; letter-spacing: -0.5px;">
+                    <i class="fa-solid fa-money-bill-trend-up"></i> Faahfaahinta Dakhliga (Revenue)
+                </h3>
+                <p style="margin: 5px 0 0; color: var(--text-muted); font-size: 0.9rem; font-weight: 600;">Full executive breakdown of business earnings and performance</p>
+            </div>
+            <button onclick="closeRevenueDetails()" style="background: rgba(239, 68, 68, 0.15); color: #ef4444; border: none; width: 44px; height: 44px; border-radius: 50%; cursor: pointer; font-size: 1.25rem; transition: 0.3s; display: flex; align-items: center; justify-content: center;">
+                <i class="fa-solid fa-times"></i>
+            </button>
+        </div>
+
+        <!-- Content Area -->
+        <div style="padding: 2rem; overflow-y: auto; max-height: 80vh;">
+            
+            <!-- 1. Executive Summary Row -->
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-bottom: 2.5rem;">
+                <div style="background: rgba(99, 102, 241, 0.05); border: 1px solid rgba(99, 102, 241, 0.2); border-radius: 20px; padding: 1.5rem; position: relative; overflow: hidden;">
+                    <label style="color: #818cf8; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px;">Wadarta Dakhliga</label>
+                    <span style="display: block; font-size: 1.75rem; font-weight: 900; color: #fff; margin-top: 5px;">${{ metrics.revenue|floatformat:2 }}</span>
+                    <i class="fa-solid fa-wallet" style="position: absolute; right: -10px; bottom: -10px; font-size: 4rem; opacity: 0.03; color: #6366f1;"></i>
+                </div>
+                <div style="background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.2); border-radius: 20px; padding: 1.5rem; position: relative;">
+                    <label style="color: #10b981; font-size: 0.7rem; font-weight: 800; text-transform: uppercase;">Dalabyada Guulaystay</label>
+                    <span style="display: block; font-size: 1.75rem; font-weight: 900; color: #fff; margin-top: 5px;">{{ metrics.completed_orders }}</span>
+                </div>
+                <div style="background: rgba(167, 139, 250, 0.05); border: 1px solid rgba(167, 139, 250, 0.2); border-radius: 20px; padding: 1.5rem; position: relative;">
+                    <label style="color: #a78bfa; font-size: 0.7rem; font-weight: 800; text-transform: uppercase;">Celcelis Dalabkiiba (AOV)</label>
+                    <span style="display: block; font-size: 1.75rem; font-weight: 900; color: #fff; margin-top: 5px;">${{ metrics.avg_order_value|floatformat:2 }}</span>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem;">
+                <!-- LEFT COLUMN -->
+                <div>
+                    <!-- 2. Revenue by Category -->
+                    <h4 style="margin: 0 0 1.5rem 0; font-weight: 900; font-size: 1.1rem; color: #fff; display: flex; align-items: center; gap: 10px;">
+                        <i class="fa-solid fa-layer-group" style="color: #6366f1;"></i> Dakhliga Qayb kasta (Category)
+                    </h4>
+                    <div style="display: flex; flex-direction: column; gap: 1.5rem; margin-bottom: 3rem;">
+                        {% for cat in categories %}
+                        {% if cat.total_revenue > 0 %}
+                        <div>
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.9rem;">
+                                <span style="font-weight: 700; color: var(--text-light);">{{ cat.name }}</span>
+                                <span style="font-weight: 900; color: #6366f1;">${{ cat.total_revenue|floatformat:2 }}</span>
+                            </div>
+                            <div style="height: 8px; background: rgba(255,255,255,0.03); border-radius: 10px; overflow: hidden; border: 1px solid rgba(255,255,255,0.05);">
+                                <div style="height: 100%; background: linear-gradient(90deg, #6366f1, #a78bfa); border-radius: 10px; width: {% widthratio cat.total_revenue metrics.revenue 100 %}%"></div>
+                            </div>
+                            <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 4px; font-weight: 600;">
+                                {{ cat.total_sold }} Items Sold • {% widthratio cat.total_revenue metrics.revenue 100 %}% of total
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+
+                    <!-- 3. Revenue by Payment Method -->
+                    <h4 style="margin: 0 0 1.5rem 0; font-weight: 900; font-size: 1.1rem; color: #fff; display: flex; align-items: center; gap: 10px;">
+                        <i class="fa-solid fa-credit-card" style="color: #10b981;"></i> Habka Lacag Bixinta
+                    </h4>
+                    <div style="background: rgba(15, 23, 42, 0.4); border-radius: 20px; border: 1px solid rgba(255,255,255,0.05); padding: 1.25rem;">
+                        {% for pay in payment_revenue %}
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 1rem; border-bottom: 1px solid rgba(255,255,255,0.03);">
+                            <div style="display: flex; align-items: center; gap: 12px;">
+                                <div style="width: 40px; height: 40px; background: rgba(16, 185, 129, 0.1); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #10b981;">
+                                    {% if pay.payment_method == 'edahab' %}<i class="fa-solid fa-mobile-screen"></i>
+                                    {% elif pay.payment_method == 'sahal' %}<i class="fa-solid fa-phone-volume"></i>
+                                    {% elif pay.payment_method == 'loan' %}<i class="fa-solid fa-hand-holding-dollar"></i>
+                                    {% else %}<i class="fa-solid fa-money-bill-1-wave"></i>{% endif %}
+                                </div>
+                                <div>
+                                    <div style="font-weight: 800; font-size: 0.9rem; color: #fff; text-transform: uppercase;">{{ pay.payment_method }}</div>
+                                    <div style="font-size: 0.75rem; color: var(--text-muted);">{{ pay.count }} Dalabyo</div>
+                                </div>
+                            </div>
+                            <div style="text-align: right;">
+                                <div style="font-weight: 900; color: #10b981; font-size: 1rem;">${{ pay.total|floatformat:2 }}</div>
+                                <div style="font-size: 0.7rem; color: var(--text-muted);">{% widthratio pay.total metrics.revenue 100 %}% contribution</div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- RIGHT COLUMN -->
+                <div>
+                    <!-- 4. Top Customers (Spenders) -->
+                    <h4 style="margin: 0 0 1.5rem 0; font-weight: 900; font-size: 1.1rem; color: #fff; display: flex; align-items: center; gap: 10px;">
+                        <i class="fa-solid fa-crown" style="color: #fbbf24;"></i> Macamiisha Lacagta ugu badan Bixiyay
+                    </h4>
+                    <div style="background: rgba(15, 23, 42, 0.4); border-radius: 20px; border: 1px solid rgba(255,255,255,0.05); overflow: hidden; margin-bottom: 3rem;">
+                        <table style="width: 100%; border-collapse: collapse;">
+                            <thead>
+                                <tr style="background: rgba(255,255,255,0.02); text-align: left;">
+                                    <th style="padding: 1rem; color: var(--text-light); font-size: 0.75rem; font-weight: 800;">Customer</th>
+                                    <th style="padding: 1rem; color: var(--text-light); font-size: 0.75rem; font-weight: 800;">Orders</th>
+                                    <th style="padding: 1rem; color: var(--text-light); font-size: 0.75rem; font-weight: 800; text-align: right;">Total Spent</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for cust in top_customers %}
+                                <tr style="border-bottom: 1px solid rgba(255,255,255,0.02);">
+                                    <td style="padding: 1rem;">
+                                        <div style="font-weight: 800; color: #fff;">@{{ cust.user__username }}</div>
+                                        <div style="font-size: 0.7rem; color: var(--text-muted);">{{ cust.phone_number }}</div>
+                                    </td>
+                                    <td style="padding: 1rem; font-weight: 700; color: var(--text-light);">{{ cust.order_count }} items</td>
+                                    <td style="padding: 1rem; font-weight: 900; color: #fbbf24; text-align: right;">${{ cust.total_spent|floatformat:2 }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- 5. Top Products by Revenue -->
+                    <h4 style="margin: 0 0 1.5rem 0; font-weight: 900; font-size: 1.1rem; color: #fff; display: flex; align-items: center; gap: 10px;">
+                        <i class="fa-solid fa-star" style="color: #6366f1;"></i> Alaabta Dakhliga ugu badan keentay
+                    </h4>
+                    <div style="background: rgba(15, 23, 42, 0.4); border-radius: 20px; border: 1px solid rgba(255,255,255,0.05); overflow: hidden;">
+                        {% for product in top_products %}
+                        <div style="padding: 1.25rem; border-bottom: 1px solid rgba(255,255,255,0.03); display: flex; justify-content: space-between; align-items: center;">
+                            <div style="flex: 1;">
+                                <div style="font-weight: 800; font-size: 0.9rem; color: #fff; margin-bottom: 2px;">{{ product.product__name }}</div>
+                                <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">
+                                    {{ product.product__category__name }} • {{ product.items_sold }} units sold
+                                </div>
+                            </div>
+                            <div style="text-align: right;">
+                                <div style="font-weight: 900; color: #10b981; font-size: 1rem;">${{ product.total_revenue|floatformat:2 }}</div>
+                                <div style="font-size: 0.7rem; color: #64748b;">Profit: ${{ product.total_profit|floatformat:2 }}</div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div style="padding: 1.5rem 2rem; border-top: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-between; align-items: center;">
+            <div style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">
+                <i class="fa-solid fa-circle-info" style="color: #6366f1; margin-right: 5px;"></i> Data reflected for delivered orders only.
+            </div>
+            <button onclick="closeRevenueDetails()" class="btn btn-primary" style="background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); padding: 12px 30px; font-weight: 800; border-radius: 14px; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);">Xir Warbixinta</button>
+        </div>
+    </div>
+</div>
+
+<!-- Profit Breakdown Modal -->
+<div id="profitModal" class="bi-modal">
+    <div class="modal-content" style="max-width: 900px; margin: 50px auto; background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border-radius: 24px; border: 1px solid rgba(99, 102, 241, 0.3); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); position: relative; display: flex; flex-direction: column;">
+        <!-- Header -->
+        <div class="modal-header" style="padding: 2rem; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-between; align-items: center; user-select: none;">
+            <div>
+                <h3 style="margin: 0; font-weight: 900; font-size: 1.5rem; color: #10b981;">
+                    <i class="fa-solid fa-chart-pie"></i> Faahfaahinta Faa'iidada Saafiga
+                </h3>
+                <p style="margin: 5px 0 0; color: var(--text-muted); font-size: 0.85rem;">Shaqo dheeri ah oo ku saabsan ilaha dakhliga iyo kharashyada</p>
+            </div>
+            <button onclick="closeProfitModal()" style="background: rgba(239, 68, 68, 0.1); color: #ef4444; border: none; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 1.2rem;">
+                <i class="fa-solid fa-times"></i>
+            </button>
+        </div>
+
+        <!-- Content -->
+        <div style="padding: 2rem;">
+            <!-- Summary Calculation -->
+            <div style="background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.2); border-radius: 16px; padding: 1.5rem; margin-bottom: 2rem;">
+                <h4 style="margin: 0 0 1rem 0; font-size: 1rem; color: #10b981;">Xisaabinta Faa'iidada</h4>
+                <div style="display: flex; flex-direction: column; gap: 0.75rem; font-size: 0.9rem;">
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>Wadarta Dakhliga:</span>
+                        <span style="font-weight: 800; color: #6366f1;">${{ metrics.revenue|floatformat:2 }}</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>- Qiimaha Alaabta la iibiyay (COGS):</span>
+                        <span style="font-weight: 800; color: #ef4444;">-${{ metrics.cogs|floatformat:2 }}</span>
+                    </div>
+                    <div style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 0.75rem; display: flex; justify-content: space-between;">
+                        <span style="font-weight: 700;">= Faa'iidada Guud:</span>
+                        <span style="font-weight: 900; color: #a78bfa;">${{ metrics.gross_profit|floatformat:2 }}</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>- Kharashyada Shaqada (La bixiyay):</span>
+                        <span style="font-weight: 800; color: #ef4444;">-${{ metrics.expenses|floatformat:2 }}</span>
+                    </div>
+                    <div style="border-top: 2px solid rgba(16, 185, 129, 0.3); margin-top: 0.75rem; padding-top: 0.75rem; display: flex; justify-content: space-between;">
+                        <span style="font-weight: 900; font-size: 1.1rem;">FAA'IIDADA SAAFIGA:</span>
+                        <span style="font-weight: 900; font-size: 1.2rem; color: #10b981;">${{ metrics.net_profit|floatformat:2 }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Two Column Layout -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+                <!-- Revenue Sources -->
+                <div>
+                    <h4 style="margin: 0 0 1rem 0; font-size: 1rem; color: #6366f1; display: flex; align-items: center; gap: 8px;">
+                        <i class="fa-solid fa-arrow-trend-up"></i> Ilaha Dakhliga Ugu Badan
+                    </h4>
+                    <div style="background: rgba(99, 102, 241, 0.05); border-radius: 12px; padding: 1rem; max-height: 400px; overflow-y: auto;">
+                        {% for product in top_products %}
+                        <div style="padding: 0.75rem; background: rgba(255,255,255,0.02); border-radius: 8px; margin-bottom: 0.5rem; border-left: 3px solid #6366f1;">
+                            <div style="font-weight: 800; font-size: 0.85rem; margin-bottom: 4px;">{{ product.product__name }}</div>
+                            <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted);">
+                                <span><i class="fa-solid fa-tag"></i> {{ product.product__category__name }}</span>
+                                <span><i class="fa-solid fa-box"></i> {{ product.items_sold }} la iibiyay</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; margin-top: 8px; font-size: 0.8rem;">
+                                <span>Dakhliga:</span>
+                                <span style="font-weight: 900; color: #6366f1;">${{ product.total_revenue|floatformat:2 }}</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; font-size: 0.8rem;">
+                                <span>Faa'iidada:</span>
+                                <span style="font-weight: 900; color: #10b981;">${{ product.total_profit|floatformat:2 }}</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Expense Breakdown -->
+                <div>
+                    <h4 style="margin: 0 0 1rem 0; font-size: 1rem; color: #ef4444; display: flex; align-items: center; gap: 8px;">
+                        <i class="fa-solid fa-money-bill-transfer"></i> Faahfaahinta Kharashyada
+                    </h4>
+                    <div style="background: rgba(239, 68, 68, 0.05); border-radius: 12px; padding: 1rem;">
+                        {% for expense in expense_breakdown %}
+                        <div style="padding: 0.75rem; background: rgba(255,255,255,0.02); border-radius: 8px; margin-bottom: 0.5rem; border-left: 3px solid #ef4444;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <div style="font-weight: 800; font-size: 0.85rem;">{{ expense.category }}</div>
+                                    <div style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase;">{{ expense.count }} Wax kala beddelasho</div>
+                                </div>
+                                <div style="font-weight: 900; color: #ef4444; font-size: 0.95rem;">${{ expense.total|floatformat:2 }}</div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                        
+                        {% if metrics.pending_expenses > 0 %}
+                        <div style="margin-top: 1rem; padding: 0.75rem; background: rgba(245, 158, 11, 0.1); border-radius: 8px; border: 1px solid rgba(245, 158, 11, 0.3);">
+                            <div style="display: flex; justify-content: space-between; font-size: 0.8rem;">
+                                <span style="color: #f59e0b;"><i class="fa-solid fa-clock"></i> Kharashyada Sugan:</span>
+                                <span style="font-weight: 900; color: #f59e0b;">${{ metrics.pending_expenses|floatformat:2 }}</span>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div style="padding: 1.5rem 2rem; border-top: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-between; align-items: center;">
+            <div style="font-size: 0.75rem; color: var(--text-muted);">
+                <i class="fa-solid fa-info-circle"></i> Waxaa la tusayaa kharashyada la bixiyay kaliya si loo helo xaalada lacagta saxda ah
+            </div>
+            <button onclick="closeProfitModal()" class="btn btn-primary">Xir</button>
+        </div>
+    </div>
+</div>
+
+<!-- Loan Breakdown Modal -->
+<div id="loanModal" class="bi-modal">
+    <div class="modal-content" style="max-width: 900px; margin: 50px auto; background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border-radius: 24px; border: 1px solid rgba(245, 158, 11, 0.3); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); position: relative; display: flex; flex-direction: column;">
+        <!-- Header -->
+        <div class="modal-header" style="padding: 2rem; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-between; align-items: center; user-select: none;">
+            <div>
+                <h3 style="margin: 0; font-weight: 900; font-size: 1.5rem; color: #f59e0b;">
+                    <i class="fa-solid fa-hand-holding-dollar"></i> Faahfaahinta Amaahda (Loans)
+                </h3>
+                <p style="margin: 5px 0 0; color: var(--text-muted); font-size: 0.85rem;">Warbixin faahfaahsan oo ku saabsan deymaha macaamiisha</p>
+            </div>
+            <button onclick="closeLoanModal()" style="background: rgba(239, 68, 68, 0.1); color: #ef4444; border: none; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 1.2rem;">
+                <i class="fa-solid fa-times"></i>
+            </button>
+        </div>
+
+        <!-- Content -->
+        <div style="padding: 2rem;">
+            <!-- Summary Stats -->
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-bottom: 2rem;">
+                <div style="background: rgba(245, 158, 11, 0.05); border: 1px solid rgba(245, 158, 11, 0.2); border-radius: 16px; padding: 1.5rem;">
+                    <label class="bi-label" style="font-size: 0.65rem;">Wadarta Amaahda</label>
+                    <span style="display: block; font-weight: 900; font-size: 1.5rem; color: var(--text-main);">${{ metrics.total_loan_debt|floatformat:2 }}</span>
+                </div>
+                <div style="background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.2); border-radius: 16px; padding: 1.5rem;">
+                    <label class="bi-label" style="font-size: 0.65rem;">Lacagta la bixiyay</label>
+                    <span style="display: block; font-weight: 900; font-size: 1.5rem; color: #10b981;">${{ metrics.paid_loan_amount|floatformat:2 }}</span>
+                </div>
+                <div style="background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 16px; padding: 1.5rem;">
+                    <label class="bi-label" style="font-size: 0.65rem;">Lacagta ka maqan (Exposure)</label>
+                    <span style="display: block; font-weight: 900; font-size: 1.5rem; color: #ef4444;">${{ metrics.loan_exposure|floatformat:2 }}</span>
+                </div>
+            </div>
+
+            <!-- Net Position Analysis -->
+            <div style="background: linear-gradient(90deg, rgba(99, 102, 241, 0.1) 0%, rgba(16, 185, 129, 0.1) 100%); border: 1px solid rgba(99, 102, 241, 0.3); border-radius: 16px; padding: 1.5rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <h4 style="margin: 0; font-weight: 800; color: #818cf8;">Net Balance (Risk Adjusted)</h4>
+                    <p style="margin: 5px 0 0; font-size: 0.8rem; color: var(--text-light);">Xisaabta dhabta ah: Faa'iidada + Lacagta Loan-ka laga qabtay - Lacagta Loan-ka u dhiman</p>
+                </div>
+                <div style="text-align: right;">
+                    <span style="font-size: 2rem; font-weight: 900; color: {% if metrics.net_profit_loan_adjusted > 0 %}#10b981{% else %}#ef4444{% endif %};">
+                        ${{ metrics.net_profit_loan_adjusted|floatformat:2 }}
+                    </span>
+                    <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted);">Net Profit + Paid Loans - Loan Exposure</div>
+                </div>
+            </div>
+
+            <!-- Recent Unpaid Loans -->
+            <h4 style="margin: 2rem 0 1rem 0; font-weight: 800; color: var(--text-main);">Deymaha ugu dambeeyay ee weli furan</h4>
+            <div style="background: rgba(30, 41, 59, 0.4); border-radius: 16px; overflow: hidden; border: 1px solid rgba(255,255,255,0.05);">
+                <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem;">
+                    <thead>
+                        <tr style="background: rgba(255,255,255,0.05);">
+                            <th style="padding: 1rem;">Customer</th>
+                            <th style="padding: 1rem;">Amount</th>
+                            <th style="padding: 1rem;">Due Date</th>
+                            <th style="padding: 1rem;">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for loan in recent_unpaid_loans %}
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.03);">
+                            <td style="padding: 1rem;">
+                                <div style="font-weight: 700;">{{ loan.user.username }}</div>
+                                <div style="font-size: 0.7rem; color: var(--text-muted);">{{ loan.created_at|date:"M d, Y" }}</div>
+                            </td>
+                            <td style="padding: 1rem; font-weight: 800; color: var(--text-main);">${{ loan.total_amount|floatformat:2 }}</td>
+                            <td style="padding: 1rem;">{{ loan.due_date|date:"M d, Y" }}</td>
+                            <td style="padding: 1rem;">
+                                <span class="badge" style="background: {% if loan.status == 'OVERDUE' %}rgba(239, 68, 68, 0.1){% else %}rgba(245, 158, 11, 0.1){% endif %}; color: {% if loan.status == 'OVERDUE' %}#ef4444{% else %}#f59e0b{% endif %}; font-size: 0.7rem; padding: 4px 10px;">
+                                    {{ loan.status }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" style="padding: 3rem; text-align: center; color: var(--text-muted);">Ma jiraan deyma furan xilligan.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div style="margin-top: 1.5rem; text-align: center;">
+                <a href="{% url 'loan_list' %}" class="btn btn-primary" style="background: var(--primary); font-size: 0.85rem; padding: 10px 25px;">Eeg Dhamaan Deymaha</a>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div style="padding: 1.5rem 2rem; border-top: 1px solid rgba(255,255,255,0.1); text-align: right;">
+            <button onclick="closeLoanModal()" class="btn" style="background: rgba(255,255,255,0.1); color: #fff;">Xir</button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const ctx = document.getElementById('performanceChart').getContext('2d');
+    
+    // Create gradient backgrounds
+    const revenueGradient = ctx.createLinearGradient(0, 0, 0, 400);
+    revenueGradient.addColorStop(0, 'rgba(99, 102, 241, 0.4)');
+    revenueGradient.addColorStop(1, 'rgba(99, 102, 241, 0.0)');
+    
+    const profitGradient = ctx.createLinearGradient(0, 0, 0, 400);
+    profitGradient.addColorStop(0, 'rgba(16, 185, 129, 0.4)');
+    profitGradient.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
+    
+    // Performance Chart with Advanced Styling
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: {{ charts.labels|safe }},
+            datasets: [
+                {
+                    label: 'Revenue',
+                    data: {{ charts.revenue|safe }},
+                    borderColor: '#6366f1',
+                    backgroundColor: revenueGradient,
+                    fill: true,
+                    tension: 0.4,
+                    borderWidth: 3,
+                    pointRadius: 5,
+                    pointHoverRadius: 8,
+                    pointBackgroundColor: '#6366f1',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointHoverBackgroundColor: '#fff',
+                    pointHoverBorderColor: '#6366f1',
+                    pointHoverBorderWidth: 3
+                },
+                {
+                    label: 'Net Profit',
+                    data: {{ charts.profit|safe }},
+                    borderColor: '#10b981',
+                    backgroundColor: profitGradient,
+                    fill: true,
+                    tension: 0.4,
+                    borderWidth: 3,
+                    pointRadius: 5,
+                    pointHoverRadius: 8,
+                    pointBackgroundColor: '#10b981',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointHoverBackgroundColor: '#fff',
+                    pointHoverBorderColor: '#10b981',
+                    pointHoverBorderWidth: 3
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                mode: 'index',
+                intersect: false,
+            },
+            plugins: {
+                legend: {
+                    position: 'top',
+                    labels: { 
+                        color: '#94a3b8', 
+                        font: { 
+                            weight: 'bold',
+                            size: 13
+                        }, 
+                        padding: 20,
+                        usePointStyle: true,
+                        pointStyle: 'circle'
+                    }
+                },
+                tooltip: {
+                    enabled: true,
+                    backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                    titleColor: '#fff',
+                    bodyColor: '#cbd5e1',
+                    titleFont: { size: 14, weight: 'bold' },
+                    bodyFont: { size: 13 },
+                    padding: 12,
+                    borderColor: 'rgba(99, 102, 241, 0.3)',
+                    borderWidth: 1,
+                    displayColors: true,
+                    callbacks: {
+                        label: function(context) {
+                            let label = context.dataset.label || '';
+                            if (label) {
+                                label += ': ';
+                            }
+                            if (context.parsed.y !== null) {
+                                label += '$' + context.parsed.y.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                            }
+                            return label;
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: { 
+                        color: 'rgba(255, 255, 255, 0.05)', 
+                        drawBorder: false,
+                        lineWidth: 1
+                    },
+                    ticks: { 
+                        color: '#64748b',
+                        font: { size: 11, weight: 'bold' },
+                        callback: function(value) {
+                            return '$' + value.toLocaleString();
+                        }
+                    }
+                },
+                x: {
+                    grid: { display: false },
+                    ticks: { 
+                        color: '#64748b',
+                        font: { size: 11, weight: 'bold' },
+                        maxRotation: 45,
+                        minRotation: 45
+                    }
+                }
+            },
+            animation: {
+                duration: 2000,
+                easing: 'easeInOutQuart'
+            }
+        }
+    });
+
+    // Add smooth reveal animation
+    const cards = document.querySelectorAll('.bi-card, .chart-container');
+    cards.forEach((card, index) => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(20px)';
+        setTimeout(() => {
+            card.style.transition = 'all 0.6s cubic-bezier(0.4, 0, 0.2, 1)';
+            card.style.opacity = '1';
+            card.style.transform = 'translateY(0)';
+        }, index * 100);
+    });
+
+    // Auto-refresh every 10 minutes for real-time BI
+    setTimeout(() => {
+        window.location.reload();
+    }, 600000);
+
+    function showProfitBreakdown() {
+        document.getElementById('profitModal').style.display = 'block';
+    }
+    function closeProfitModal() { document.getElementById('profitModal').style.display = 'none'; }
+
+    function showLoanBreakdown() {
+        document.getElementById('loanModal').style.display = 'block';
+    }
+    function closeLoanModal() { document.getElementById('loanModal').style.display = 'none'; }
+
+    // Click outside to close models
+    window.addEventListener('click', (e) => {
+        if (e.target.classList.contains('bi-modal')) {
+            e.target.style.display = 'none';
+        }
+    });
+
+    function showRevenueDetails() {
+        document.getElementById('revenueModal').style.display = 'block';
+    }
+    function closeRevenueDetails() {
+        document.getElementById('revenueModal').style.display = 'none';
+    }
+</script>
+{% endblock %}

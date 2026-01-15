@@ -1,0 +1,778 @@
+{% extends 'adminapp/base.html' %}
+{% load static %}
+
+{% block title %}Messaging Hub | GadoStore{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        /* Premier Color System */
+        --glass-bg: rgba(15, 23, 42, 0.6);
+        --glass-border: rgba(255, 255, 255, 0.08);
+        --gradient-primary: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+        --gradient-admin: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        --gradient-user: linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(139, 92, 246, 0.15) 100%);
+        --accent: #6366f1;
+        --accent-hover: #4f46e5;
+        --accent-glow: rgba(99, 102, 241, 0.4);
+        --text-main: #f8fafc;
+        --text-muted: #94a3b8;
+        --surface: rgba(30, 41, 59, 0.8);
+    }
+
+    .messaging-container {
+        display: flex;
+        height: calc(100vh - 100px);
+        background: linear-gradient(135deg, #020617 0%, #0f172a 100%);
+        border: 1px solid var(--glass-border);
+        border-radius: 24px;
+        overflow: hidden;
+        margin: 0 -1rem;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        position: relative;
+    }
+
+    .messaging-container::before {
+        content: "";
+        position: absolute;
+        top: 0; left: 0; width: 100%; height: 100%;
+        background: 
+            radial-gradient(circle at 20% 30%, rgba(99, 102, 241, 0.05) 0%, transparent 50%),
+            radial-gradient(circle at 80% 70%, rgba(139, 92, 246, 0.05) 0%, transparent 50%);
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    /* Premier Sidebar */
+    .wa-sidebar {
+        width: 380px;
+        background: var(--glass-bg);
+        backdrop-filter: blur(20px);
+        border-right: 2px solid var(--glass-border);
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        z-index: 1;
+    }
+
+    .wa-sidebar-header {
+        padding: 1.5rem;
+        background: rgba(99, 102, 241, 0.08);
+        backdrop-filter: blur(20px);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid var(--glass-border);
+    }
+
+    .wa-search-container {
+        padding: 1rem 1.25rem;
+        background: rgba(0, 0, 0, 0.2);
+    }
+
+    .wa-search-box {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--glass-border);
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        padding: 0 1rem;
+        height: 50px;
+        transition: all 0.3s ease;
+    }
+
+    .wa-search-box:focus-within {
+        background: rgba(255, 255, 255, 0.05);
+        border-color: var(--accent);
+        box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+    }
+
+    .wa-search-box input {
+        background: transparent;
+        border: none;
+        color: var(--text-main);
+        padding: 8px;
+        font-size: 0.95rem;
+        width: 100%;
+        outline: none;
+    }
+
+    .wa-search-box input::placeholder { color: var(--text-muted); }
+
+    .wa-customer-list {
+        flex: 1;
+        overflow-y: auto;
+        padding: 0.5rem 0;
+    }
+
+    .wa-customer-item {
+        display: flex;
+        align-items: center;
+        padding: 1rem 1.25rem;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        position: relative;
+        margin: 0 0.5rem;
+        border-radius: 12px;
+    }
+
+    .wa-customer-item:hover {
+        background: rgba(99, 102, 241, 0.08);
+        transform: translateX(5px);
+    }
+
+    .wa-customer-item.active {
+        background: var(--gradient-user);
+        border-left: 3px solid var(--accent);
+    }
+
+    .wa-avatar {
+        width: 54px;
+        height: 54px;
+        border-radius: 50%;
+        background: var(--gradient-primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 700;
+        margin-right: 1rem;
+        flex-shrink: 0;
+        box-shadow: 0 8px 16px rgba(99, 102, 241, 0.3);
+        font-size: 1.1rem;
+        position: relative;
+    }
+
+    .online-indicator {
+        position: absolute;
+        bottom: 2px;
+        right: 2px;
+        width: 14px;
+        height: 14px;
+        background: #10b981;
+        border: 3px solid rgba(15, 23, 42, 0.9);
+        border-radius: 50%;
+        box-shadow: 0 0 12px rgba(16, 185, 129, 0.6);
+    }
+
+    .wa-customer-info {
+        flex: 1;
+        overflow: hidden;
+    }
+
+    .wa-customer-name {
+        color: var(--text-main);
+        font-weight: 600;
+        font-size: 1rem;
+        margin-bottom: 4px;
+        display: flex;
+        justify-content: space-between;
+    }
+
+    .wa-last-msg {
+        color: var(--text-muted);
+        font-size: 0.85rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .wa-unread-badge {
+        background: var(--gradient-admin);
+        color: white;
+        min-width: 24px;
+        height: 24px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.7rem;
+        font-weight: 800;
+        padding: 0 8px;
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+    }
+
+    .wa-delete-btn {
+        position: absolute;
+        right: 1rem;
+        bottom: 1rem;
+        color: #ef4444;
+        opacity: 0;
+        transition: all 0.3s ease;
+        padding: 6px;
+        background: rgba(239, 68, 68, 0.1);
+        border-radius: 8px;
+    }
+
+    .wa-customer-item:hover .wa-delete-btn {
+        opacity: 1;
+    }
+
+    /* Premier Chat Area */
+    .wa-chat-area {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        background: transparent;
+        position: relative;
+        z-index: 1;
+    }
+
+    .wa-chat-area::before {
+        content: "";
+        position: absolute;
+        top: 0; left: 0; width: 100%; height: 100%;
+        background: 
+            radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.03) 0%, transparent 40%),
+            radial-gradient(circle at 90% 80%, rgba(139, 92, 246, 0.03) 0%, transparent 40%);
+        pointer-events: none;
+        opacity: 0.4;
+    }
+
+    .wa-chat-header {
+        padding: 1.25rem 2rem;
+        background: var(--glass-bg);
+        backdrop-filter: blur(20px);
+        border-bottom: 1px solid var(--glass-border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        z-index: 10;
+    }
+
+    .wa-chat-history {
+        flex: 1;
+        overflow-y: auto;
+        padding: 2rem 6% 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        z-index: 5;
+    }
+
+    /* Premier Message Bubbles */
+    .wa-msg {
+        max-width: 70%;
+        padding: 0.875rem 1.25rem 1rem;
+        border-radius: 16px;
+        font-size: 0.95rem;
+        line-height: 1.5;
+        position: relative;
+        word-wrap: break-word;
+        color: white;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        backdrop-filter: blur(10px);
+        animation: messageSlide 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    @keyframes messageSlide {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .wa-msg-admin {
+        background: var(--gradient-admin);
+        align-self: flex-end;
+        border-top-right-radius: 4px;
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+
+    .wa-msg-user {
+        background: var(--gradient-user);
+        backdrop-filter: blur(20px);
+        align-self: flex-start;
+        border-top-left-radius: 4px;
+        border: 1px solid var(--glass-border);
+    }
+
+    .wa-time {
+        font-size: 0.7rem;
+        color: rgba(255, 255, 255, 0.7);
+        text-align: right;
+        margin-top: 6px;
+        font-weight: 500;
+    }
+
+    /* Premier Input Bar */
+    .wa-input-bar {
+        padding: 1.5rem 2rem;
+        background: var(--glass-bg);
+        backdrop-filter: blur(20px);
+        border-top: 1px solid var(--glass-border);
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        z-index: 10;
+    }
+
+    .wa-input-container {
+        flex: 1;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--glass-border);
+        border-radius: 16px;
+        padding: 0 1.25rem;
+        transition: all 0.3s ease;
+    }
+
+    .wa-input-container:focus-within {
+        border-color: var(--accent);
+        background: rgba(255, 255, 255, 0.05);
+        box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+    }
+
+    .wa-input-container textarea {
+        background: transparent;
+        border: none;
+        color: white;
+        width: 100%;
+        height: 46px;
+        padding: 13px 0;
+        outline: none;
+        resize: none;
+        font-size: 0.95rem;
+        display: block;
+    }
+
+    .wa-btn {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--glass-border);
+        color: var(--text-muted);
+        font-size: 1.2rem;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+    }
+
+    .wa-btn:hover {
+        color: white;
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(255, 255, 255, 0.2);
+        transform: scale(1.05);
+    }
+
+    .wa-btn-send {
+        background: var(--gradient-primary);
+        color: white;
+        border: none;
+        box-shadow: 0 4px 15px var(--accent-glow);
+    }
+
+    .wa-btn-send:hover {
+        transform: scale(1.05) rotate(-5deg);
+    }
+
+    /* Premier Media */
+    .wa-media {
+        max-width: 100%;
+        border-radius: 12px;
+        margin-top: 0.75rem;
+        display: block;
+        cursor: pointer;
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+        transition: transform 0.3s ease;
+    }
+
+    .wa-media:hover { transform: scale(1.02); }
+
+    /* Placeholder */
+    .wa-placeholder {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        position: relative;
+        z-index: 1;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="messaging-container">
+    <!-- Sidebar -->
+    <div class="wa-sidebar">
+        <div class="wa-sidebar-header">
+            <div class="wa-avatar" style="width: 40px; height: 40px;">Me</div>
+            <div style="display: flex; gap: 20px;">
+                <button class="wa-btn" title="Broadcast" onclick="openBroadcastModal()"><i class="fa-solid fa-bullhorn"></i></button>
+                <button class="wa-btn" title="Menu"><i class="fa-solid fa-ellipsis-vertical"></i></button>
+            </div>
+        </div>
+        
+        <div class="wa-search-container">
+            <div class="wa-search-box">
+                <i class="fa-solid fa-magnifying-glass" style="color: var(--wa-text-muted); font-size: 0.8rem;"></i>
+                <input type="text" placeholder="Raadi macaamiil..." onkeyup="filterCustomers(this.value)">
+            </div>
+        </div>
+
+        <div class="wa-customer-list" id="customer-list">
+            <!-- Contact Form Leads -->
+            {% if contact_leads %}
+                <div style="padding: 0.5rem 1.5rem; font-size: 0.75rem; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 1px;">Contact Form Leads</div>
+                {% for lead in contact_leads %}
+                    <div class="wa-customer-item" id="customer-contact-{{ forloop.counter }}" onclick="loadConversation('contact:{{ lead.contact_email|escapejs }}', '{{ lead.contact_name|escapejs }}')">
+                        <div class="wa-avatar" style="background: var(--gradient-admin);"><i class="fa-solid fa-paper-plane"></i></div>
+                        <div class="wa-customer-info">
+                            <div class="wa-customer-name">
+                                <span>{{ lead.contact_name }}</span>
+                            </div>
+                            <div class="wa-last-msg">
+                                <i class="fa-solid fa-envelope" style="font-size: 0.7rem;"></i> {{ lead.contact_email }}
+                            </div>
+                            <div class="wa-last-msg" style="margin-top: 2px;">
+                                <i class="fa-solid fa-phone" style="font-size: 0.7rem;"></i> {{ lead.contact_phone|default:"- - -" }}
+                            </div>
+                        </div>
+                        {% if lead.unread_count > 0 %}
+                            <div class="wa-unread-badge" style="background: #fbbf24;">{{ lead.unread_count }}</div>
+                        {% endif %}
+                        <button class="wa-btn wa-delete-btn" onclick="event.stopPropagation(); deleteConversation('contact:{{ lead.contact_email|escapejs }}')" title="Clear Chat">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                {% endfor %}
+                <div style="height: 1px; background: var(--glass-border); margin: 1rem 1.5rem;"></div>
+            {% endif %}
+
+            <div style="padding: 0.5rem 1.5rem; font-size: 0.75rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;">Registered Customers</div>
+            {% for customer in customers %}
+                <div class="wa-customer-item" id="customer-{{ customer.id }}" onclick="loadConversation({{ customer.id }}, '{{ customer.username|escapejs }}')">
+                    <div class="wa-avatar">{{ customer.username|first|upper }}</div>
+                    <div class="wa-customer-info">
+                        <div class="wa-customer-name">
+                            <span>{{ customer.username }}</span>
+                        </div>
+                        <div class="wa-last-msg">
+                            {% if customer.has_unread_for_admin %}
+                                <span style="color: var(--wa-primary);">• New message</span>
+                            {% else %}
+                                {{ customer.phone_number|default:"Macaamiil" }}
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% if customer.has_unread_for_admin %}
+                        <div class="wa-unread-badge">!</div>
+                    {% endif %}
+                    <button class="wa-btn wa-delete-btn" onclick="event.stopPropagation(); deleteConversation({{ customer.id }})" title="Clear Chat">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </div>
+            {% empty %}
+                {% if not contact_leads %}
+                    <div style="text-align: center; padding: 2rem; color: var(--wa-text-muted);">Ma jiraan fariimo.</div>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Chat Area -->
+    <div class="wa-chat-area">
+        <!-- Placeholder -->
+        <div id="chat-placeholder" class="wa-placeholder">
+            <div style="width: 250px; height: 250px; background: url('https://wa-whatsapp.com/wp-content/uploads/2021/08/whatsapp-papper.png') center/contain no-repeat; opacity: 0.1; filter: grayscale(1);"></div>
+            <h2 style="color: var(--wa-text); font-weight: 300; margin-top: 2rem;">Cabashada macamisha</h2>
+            <p style="color: var(--wa-text-muted); max-width: 400px; font-size: 0.9rem; line-height: 1.6;">
+               qamcinta macamisha wa mid muhim ah marka laga hadlayo ganacsiga casriga ah. Waxay kaa caawinaysaa inaad dhisto xiriir adag oo aad ku kasbato kalsoonida iyo daacadnimada macaamiishaada. Adigoo si dhaqso leh oo waxtar leh uga jawaabaya cabashooyinka, waxaad muujinaysaa inaad qiimeyso fikradahooda oo aad diyaar u tahay inaad hagaajiso adeeggaaga. Tani waxay keeni kartaa qanacsanaanta macaamiisha, dib u soo noqoshada, iyo xitaa xayeysiinta afka-afka ah, taasoo ugu dambeyntii kor u qaadaysa sumcadda ganacsigaaga iyo guusha muddada dheer.
+            </p>
+        </div>
+
+        <!-- Chat Header -->
+        <div id="chat-header" class="wa-chat-header" style="display: none;">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <div id="active-user-avatar" class="wa-avatar" style="width: 48px; height: 48px; margin: 0;">-</div>
+                <div>
+                    <div id="active-username" style="color: var(--text-main); font-weight: 600; font-size: 1.05rem;">Username</div>
+                    <div id="active-status" style="font-size: 0.75rem; font-weight: 500; margin-top: 2px;"></div>
+                </div>
+            </div>
+            <div style="display: flex; gap: 12px;">
+                <button class="wa-btn" onclick="refreshChat(true)" title="Refresh"><i class="fa-solid fa-rotate"></i></button>
+                <button class="wa-btn" onclick="deleteConversation(activeCustomerId)" title="Delete"><i class="fa-solid fa-trash-can"></i></button>
+            </div>
+        </div>
+
+        <!-- History -->
+        <div id="chat-history" class="wa-chat-history" style="display: none;"></div>
+
+        <!-- Input Bar -->
+        <div id="reply-area" class="wa-input-bar" style="display: none;">
+            <button class="wa-btn" onclick="document.getElementById('admin-attachment-input').click()"><i class="fa-solid fa-plus"></i></button>
+            <input type="file" id="admin-attachment-input" style="display: none;" onchange="handleAdminFileSelect(this)">
+            
+            <div id="admin-attachment-preview" style="display: none; position: absolute; bottom: 70px; left: 20px; right: 20px; background: var(--wa-panel); padding: 10px; border-radius: 10px; border: 1px solid var(--wa-border); align-items: center; justify-content: space-between;">
+                <span id="admin-file-name" style="color: var(--wa-text); font-size: 0.85rem;"></span>
+                <i class="fa-solid fa-xmark" style="cursor: pointer; color: var(--wa-text-muted);" onclick="clearAdminAttachment()"></i>
+            </div>
+
+            <div class="wa-input-container">
+                <textarea id="reply-input" placeholder="Ku qor fariintaada..." onkeydown="handleKey(event)"></textarea>
+            </div>
+
+            <button class="wa-btn wa-btn-send" onclick="sendReply()"><i class="fa-solid fa-paper-plane"></i></button>
+        </div>
+    </div>
+</div>
+
+<!-- Broadcast Modal -->
+<div class="modal-backdrop" id="broadcastModal" style="z-index: 10000; background: rgba(0,0,0,0.7);">
+    <div class="modal-container" style="max-width: 450px; background: var(--wa-panel);">
+        <div class="modal-header">
+            <h3><i class="fa-solid fa-bullhorn"></i> Send Broadcast</h3>
+            <button class="modal-close" onclick="closeBroadcastModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="broadcast-form">
+                <textarea id="broadcast-message" style="width: 100%; height: 120px; background: #2a3942; border: 1px solid var(--wa-border); border-radius: 8px; padding: 12px; color: var(--wa-text); outline: none; resize: none; margin-bottom: 20px;" placeholder="Qor fariinta loo dirayo macaamiisha aad dooratay..." required></textarea>
+                
+                <div style="margin-bottom: 20px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <label style="color: var(--wa-text-muted); font-size: 0.75rem; font-weight: 700; text-transform: uppercase;">Dooro Macaamiisha</label>
+                        <div style="display: flex; gap: 10px;">
+                            <button type="button" onclick="selectAllBroadcast(true)" style="background: none; border: none; color: var(--wa-primary); font-size: 0.7rem; cursor: pointer; font-weight: 700;">Dhamaan</button>
+                            <button type="button" onclick="selectAllBroadcast(false)" style="background: none; border: none; color: #ef4444; font-size: 0.7rem; cursor: pointer; font-weight: 700;">Ka saar</button>
+                        </div>
+                    </div>
+                    <div style="max-height: 180px; overflow-y: auto; background: rgba(0,0,0,0.2); border-radius: 10px; padding: 10px; border: 1px solid var(--wa-border);">
+                        {% for customer in all_active_customers %}
+                        <label style="display: flex; align-items: center; gap: 12px; padding: 8px; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.03);">
+                            <input type="checkbox" name="broadcast-customer" value="{{ customer.id }}" checked style="accent-color: var(--wa-primary); width: 16px; height: 16px;">
+                            <div style="display: flex; flex-direction: column;">
+                                <span style="color: var(--wa-text); font-size: 0.85rem; font-weight: 600;">{{ customer.username }}</span>
+                                <span style="color: var(--wa-text-muted); font-size: 0.7rem;">{{ customer.phone_number|default:"No Phone" }}</span>
+                            </div>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px;">
+                    <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                        <input type="checkbox" id="send-web" checked style="accent-color: var(--wa-primary); width: 18px; height: 18px;">
+                        <span style="color: var(--wa-text);">Ku soo bandhig Web-ka</span>
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                        <input type="checkbox" id="send-email" style="accent-color: var(--wa-primary); width: 18px; height: 18px;">
+                        <span style="color: var(--wa-text);">Email u dir (Blast)</span>
+                    </label>
+                </div>
+                
+                <button type="submit" style="width: 100%; padding: 14px; background: var(--wa-primary); color: #0b141a; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; transition: transform 0.2s;" onmousedown="this.style.transform='scale(0.98)'" onmouseup="this.style.transform='scale(1)'">
+                    DIRO FARIINTA
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    let activeCustomerId = null;
+    let lastMessageCount = 0;
+
+    function handleAdminFileSelect(input) {
+        if (input.files && input.files[0]) {
+            document.getElementById('admin-attachment-preview').style.display = 'flex';
+            document.getElementById('admin-file-name').innerText = '📁 ' + input.files[0].name;
+        }
+    }
+
+    function clearAdminAttachment() {
+        document.getElementById('admin-attachment-input').value = '';
+        document.getElementById('admin-attachment-preview').style.display = 'none';
+    }
+
+    function openBroadcastModal() { 
+        const modal = document.getElementById('broadcastModal');
+        modal.style.display = 'flex'; 
+        setTimeout(() => modal.classList.add('show'), 10);
+    }
+    function closeBroadcastModal() { 
+        const modal = document.getElementById('broadcastModal');
+        modal.classList.remove('show');
+        setTimeout(() => modal.style.display = 'none', 300);
+    }
+
+    async function loadConversation(customerId, username) {
+        activeCustomerId = customerId;
+        lastMessageCount = 0;
+        
+        document.querySelectorAll('.wa-customer-item').forEach(el => el.classList.remove('active'));
+        
+        // Match Sidebar Item
+        const items = document.querySelectorAll('.wa-customer-item');
+        items.forEach(item => {
+            if (item.getAttribute('onclick').includes(`'${customerId}'`) || item.getAttribute('onclick').includes(`, ${customerId},`)) {
+                item.classList.add('active');
+            }
+        });
+        
+        document.getElementById('chat-placeholder').style.display = 'none';
+        document.getElementById('chat-header').style.display = 'flex';
+        document.getElementById('chat-history').style.display = 'flex';
+        document.getElementById('reply-area').style.display = 'flex';
+        
+        document.getElementById('active-username').innerText = username;
+        document.getElementById('active-user-avatar').innerText = username[0].toUpperCase();
+        
+        await refreshChat(true);
+    }
+
+    async function refreshChat(forceScroll = false) {
+        if (!activeCustomerId) return;
+        
+        try {
+            const res = await fetch(`/messages/api/history/${activeCustomerId}/`);
+            const data = await res.json();
+            
+            // Update online status or lead info
+            const statusEl = document.getElementById('active-status');
+            if (data.is_contact) {
+                const lead = data.messages[0]; // Get info from first message
+                statusEl.innerHTML = `<span style="color: var(--text-muted); font-size: 0.7rem;"><i class="fa-solid fa-envelope"></i> ${lead.contact_email} | <i class="fa-solid fa-phone"></i> ${lead.contact_phone || 'No phone'}</span>`;
+            } else if (data.is_online) {
+                statusEl.innerHTML = `<span style="color: #10b981;">● Online</span>`;
+            } else {
+                statusEl.innerHTML = `<span style="color: var(--text-muted);">Offline</span>`;
+            }
+            
+            if (data.messages.length !== lastMessageCount || forceScroll) {
+                renderMessages(data.messages);
+                lastMessageCount = data.messages.length;
+                const historyEl = document.getElementById('chat-history');
+                historyEl.scrollTop = historyEl.scrollHeight;
+            }
+        } catch (err) { console.error(err); }
+    }
+
+    function renderMessages(messages) {
+        const historyEl = document.getElementById('chat-history');
+        historyEl.innerHTML = '';
+        messages.forEach(msg => {
+            const div = document.createElement('div');
+            div.className = `wa-msg ${msg.is_from_admin ? 'wa-msg-admin' : 'wa-msg-user'}`;
+            
+            let mediaHtml = '';
+            if (msg.attachment) {
+                if (msg.file_type === 'image') {
+                    mediaHtml = `<img src="${msg.attachment}" class="wa-media" onclick="window.open(this.src)">`;
+                } else if (msg.file_type === 'video') {
+                    mediaHtml = `<video src="${msg.attachment}" class="wa-media" controls></video>`;
+                } else {
+                    mediaHtml = `<a href="${msg.attachment}" target="_blank" style="display: block; margin-top: 5px; color: var(--wa-primary); font-size: 0.8rem; text-decoration: none;"><i class="fa-solid fa-file"></i> Open Document</a>`;
+                }
+            }
+
+            div.innerHTML = `
+                ${msg.is_contact_form && !msg.is_from_admin ? `<div style="font-size: 0.65rem; color: #fbbf24; font-weight: 800; margin-bottom: 4px; display: flex; align-items: center; gap: 4px; letter-spacing: 1px;"><i class="fa-solid fa-paper-plane"></i> CONTACT FORM</div>` : ''}
+                ${msg.message ? `<div>${msg.message}</div>` : ''}
+                ${mediaHtml}
+                <div class="wa-time">${msg.time}</div>
+            `;
+            historyEl.appendChild(div);
+        });
+    }
+
+    function handleKey(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendReply();
+        }
+    }
+
+    async function sendReply() {
+        const inputEl = document.getElementById('reply-input');
+        const content = inputEl.value.trim();
+        const file = document.getElementById('admin-attachment-input').files[0];
+        
+        if (!content && !file) return;
+
+        const formData = new FormData();
+        formData.append('customer_id', activeCustomerId);
+        formData.append('message', content);
+        if (file) formData.append('attachment', file);
+
+        try {
+            const res = await fetch('{% url "admin_reply_api" %}', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await res.json();
+            if (data.success) {
+                inputEl.value = '';
+                clearAdminAttachment();
+                await refreshChat(true);
+            }
+        } catch (err) { console.error(err); }
+    }
+
+    async function deleteConversation(customerId) {
+        if (!customerId || !confirm('Ma hubtaa inaad tirtirto conversation-kan macaamiilkan?')) return;
+        try {
+            const formData = new FormData();
+            formData.append('customer_id', customerId);
+            const res = await fetch('{% url "admin_clear_chat_api" %}', { method: 'POST', body: formData });
+            if ((await res.json()).success) {
+                if (customerId === activeCustomerId) location.reload();
+                else document.getElementById(`customer-${customerId}`).remove();
+            }
+        } catch (err) { alert('Cillad ayaa dhacday.'); }
+    }
+
+    function filterCustomers(query) {
+        const items = document.querySelectorAll('.wa-customer-item');
+        items.forEach(item => {
+            const name = item.querySelector('.wa-customer-name span').innerText.toLowerCase();
+            if (name.includes(query.toLowerCase())) {
+                item.style.display = 'flex';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+    }
+
+    function selectAllBroadcast(select) {
+        document.querySelectorAll('input[name="broadcast-customer"]').forEach(cb => cb.checked = select);
+    }
+
+    document.getElementById('broadcast-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const message = document.getElementById('broadcast-message').value.trim();
+        const sendEmail = document.getElementById('send-email').checked;
+        const sendWeb = document.getElementById('send-web').checked;
+        
+        const selectedCids = Array.from(document.querySelectorAll('input[name="broadcast-customer"]:checked')).map(cb => cb.value);
+
+        if (selectedCids.length === 0) {
+            alert('Fadlan dooro ugu yaraan hal macaamiil.');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('message', message);
+        formData.append('send_email', sendEmail);
+        formData.append('send_web', sendWeb);
+        formData.append('customer_ids', selectedCids.join(','));
+
+        try {
+            const res = await fetch('{% url "admin_broadcast_api" %}', { method: 'POST', body: formData });
+            const data = await res.json();
+            if (data.success) {
+                alert('Fariinta Broadcast-ka waa la diray!');
+                closeBroadcastModal();
+                document.getElementById('broadcast-message').value = '';
+            } else {
+                alert('Macaamiil laguma helin xulashadaada.');
+            }
+        } catch (err) { alert('Cillad ayaa dhacday.'); }
+    });
+
+    setInterval(() => { if(activeCustomerId) refreshChat(); }, 4000);
+</script>
+{% endblock %}

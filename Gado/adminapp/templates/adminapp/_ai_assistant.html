@@ -1,0 +1,538 @@
+{% load static %}
+
+<!-- AI ASSISTANT MODAL -->
+<div id="ai-assistant-modal" class="ai-modal-backdrop" style="display: none;">
+    <div class="ai-modal-container">
+        <!-- Modal Header -->
+        <div class="ai-modal-header">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <div style="width: 48px; height: 48px; background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%); border-radius: 16px; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 16px rgba(245, 158, 11, 0.4);">
+                    <i class="fa-solid fa-wand-magic-sparkles" style="color: white; font-size: 1.3rem;"></i>
+                </div>
+                <div>
+                    <h2 style="margin: 0; font-size: 1.5rem; font-weight: 800; color: white; letter-spacing: -0.5px;">Gado AI Assistant</h2>
+                    <p style="margin: 4px 0 0 0; font-size: 0.85rem; color: rgba(255,255,255,0.7);">Your intelligent store companion powered by AI</p>
+                </div>
+            </div>
+            <button onclick="closeAIAssistant()" style="width: 40px; height: 40px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: rgba(255,255,255,0.7); transition: all 0.3s ease;">
+                <i class="fa-solid fa-xmark" style="font-size: 1.2rem;"></i>
+            </button>
+        </div>
+
+        <!-- Modal Body -->
+        <div class="ai-modal-body">
+            <!-- Left Sidebar - Feature Tabs -->
+            <div class="ai-sidebar">
+                <button class="ai-tab active" data-tab="chat" onclick="switchAITab('chat')">
+                    <i class="fa-solid fa-comments"></i>
+                    <span>AI Chat</span>
+                </button>
+                <button class="ai-tab" data-tab="image" onclick="switchAITab('image')">
+                    <i class="fa-solid fa-images"></i>
+                    <span>Image Generator</span>
+                </button>
+                <button class="ai-tab" data-tab="product" onclick="switchAITab('product')">
+                    <i class="fa-solid fa-box-open"></i>
+                    <span>Product Assistant</span>
+                </button>
+                <button class="ai-tab" data-tab="search" onclick="switchAITab('search')">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <span>Smart Search</span>
+                </button>
+            </div>
+
+            <!-- Right Content Area -->
+            <div class="ai-content">
+                <!-- Chat Tab -->
+                <div id="ai-chat-tab" class="ai-tab-content active">
+                    <div class="ai-chat-history" id="ai-chat-history">
+                        <div style="text-align: center; padding: 3rem; color: rgba(255,255,255,0.5);">
+                            <i class="fa-solid fa-robot" style="font-size: 4rem; margin-bottom: 1.5rem; opacity: 0.3;"></i>
+                            <h3 style="margin: 0 0 0.5rem 0; font-weight: 700; font-size: 1.2rem; color: rgba(255,255,255,0.7);">Start a conversation</h3>
+                            <p style="margin: 0; font-size: 0.9rem;">Ask me anything about your GadoStore!</p>
+                        </div>
+                    </div>
+                    <div class="ai-chat-input-area">
+                        <input type="text" id="ai-chat-input" placeholder="Ask anything... (e.g., 'Show me my best selling products')" onkeypress="handleAIChatKeypress(event)">
+                        <button onclick="sendAIMessage()" class="ai-send-btn">
+                            <i class="fa-solid fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Image Generator Tab -->
+                <div id="ai-image-tab" class="ai-tab-content">
+                    <div style="padding: 2rem;">
+                        <h3 style="margin: 0 0 1rem 0; font-weight: 700; color: white; font-size: 1.2rem;">Generate Product Images</h3>
+                        
+                        <textarea id="ai-image-prompt" placeholder="Describe the image you want... (e.g., 'Professional product photo of a modern smartphone with sleek design on white background')" style="width: 100%; height: 120px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 1rem; color: white; font-size: 0.95rem; resize: none; margin-bottom: 1rem;"></textarea>
+                        
+                        <div style="margin-bottom: 1.5rem;">
+                            <label style="display: block; margin-bottom: 0.5rem; font-size: 0.85rem; font-weight: 600; color: rgba(255,255,255,0.7);">Style</label>
+                            <select id="ai-image-style" style="width: 100%; padding: 0.75rem 1rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; color: white; font-size: 0.95rem;">
+                                <option value="realistic">Realistic Photo</option>
+                                <option value="artistic">Artistic</option>
+                                <option value="product">Product Shot</option>
+                                <option value="minimalist">Minimalist</option>
+                            </select>
+                        </div>
+
+                        <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem;">
+                            <button onclick="improvePrompt()" style="flex: 1; padding: 0.875rem; background: rgba(139, 92, 246, 0.2); border: 1px solid rgba(139, 92, 246, 0.3); border-radius: 12px; color: #a78bfa; font-weight: 700; cursor: pointer; transition: all 0.3s ease;">
+                                <i class="fa-solid fa-sparkles"></i> Improve Prompt
+                            </button>
+                            <button onclick="generateImage()" style="flex: 2; padding: 0.875rem; background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%); border: none; border-radius: 12px; color: white; font-weight: 700; cursor: pointer; box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4); transition: all 0.3s ease;">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Image
+                            </button>
+                        </div>
+
+                        <div id="ai-generated-image-container" style="display: none; text-align: center; padding: 1.5rem; background: rgba(255,255,255,0.03); border-radius: 16px; border: 1px solid rgba(255,255,255,0.1);">
+                            <img id="ai-generated-image" style="max-width: 100%; border-radius: 12px; margin-bottom: 1rem; box-shadow: 0 8px 24px rgba(0,0,0,0.3);">
+                            <div style="display: flex; gap: 0.75rem; justify-content: center;">
+                                <button onclick="downloadGeneratedImage()" style="padding: 0.75rem 1.5rem; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; color: white; font-weight: 600; cursor: pointer;">
+                                    <i class="fa-solid fa-download"></i> Download
+                                </button>
+                                <button onclick="saveToProducts()" style="padding: 0.75rem 1.5rem; background: #10b981; border: none; border-radius: 10px; color: white; font-weight: 600; cursor: pointer;">
+                                    <i class="fa-solid fa-save"></i> Save to Products
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Product Assistant Tab -->
+                <div id="ai-product-tab" class="ai-tab-content">
+                    <div style="padding: 2rem; text-align: center;">
+                        <i class="fa-solid fa-box-open" style="font-size: 3rem; color: rgba(255,255,255,0.3); margin-bottom: 1rem;"></i>
+                        <h3 style="margin: 0 0 0.5rem 0; color: white; font-weight: 700;">Product Intelligence</h3>
+                        <p style="margin: 0; color: rgba(255,255,255,0.6); font-size: 0.9rem;">Auto-generate descriptions, titles, and optimize your product listings</p>
+                        <p style="margin-top: 1rem; padding: 1rem; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.2); border-radius: 12px; color: #fbbf24;">
+                            <i class="fa-solid fa-info-circle"></i> Coming soon! This feature will help you create amazing product descriptions automatically.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Smart Search Tab -->
+                <div id="ai-search-tab" class="ai-tab-content">
+                    <div style="padding: 2rem; text-align: center;">
+                        <i class="fa-solid fa-magnifying-glass" style="font-size: 3rem; color: rgba(255,255,255,0.3); margin-bottom: 1rem;"></i>
+                        <h3 style="margin: 0 0 0.5rem 0; color: white; font-weight: 700;">Intelligent Search</h3>
+                        <p style="margin: 0; color: rgba(255,255,255,0.6); font-size: 0.9rem;">Search across orders, customers, products with natural language</p>
+                        <p style="margin-top: 1rem; padding: 1rem; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.2); border-radius: 12px; color: #fbbf24;">
+                            <i class="fa-solid fa-info-circle"></i> Coming soon! Ask questions like "Show customers who spent over $500 last month"
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- AI ASSISTANT STYLES -->
+<style>
+    .ai-modal-backdrop {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.7);
+        backdrop-filter: blur(8px);
+        z-index: 99999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        padding: 2rem;
+    }
+
+    .ai-modal-backdrop.show {
+        opacity: 1;
+    }
+
+    .ai-modal-container {
+        width: 100%;
+        max-width: 1100px;
+        max-height: 90vh;
+        background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+        border-radius: 24px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        display: flex;
+        flex-direction: column;
+        transform: scale(0.95);
+        transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        overflow: hidden;
+    }
+
+    .ai-modal-backdrop.show .ai-modal-container {
+        transform: scale(1);
+    }
+
+    .ai-modal-header {
+        padding: 1.5rem 2rem;
+        background: rgba(0, 0, 0, 0.2);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .ai-modal-body {
+        flex: 1;
+        display: flex;
+        overflow: hidden;
+    }
+
+    .ai-sidebar {
+        width: 220px;
+        background: rgba(0, 0, 0, 0.2);
+        border-right: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .ai-tab {
+        padding: 1rem;
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 12px;
+        color: rgba(255, 255, 255, 0.6);
+        font-weight: 600;
+        font-size: 0.9rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        text-align: left;
+    }
+
+    .ai-tab i {
+        font-size: 1.1rem;
+        width: 24px;
+    }
+
+    .ai-tab:hover {
+        background: rgba(255, 255, 255, 0.05);
+        color: white;
+    }
+
+    .ai-tab.active {
+        background: linear-gradient(135deg, rgba(245, 158, 11, 0.2) 0%, rgba(239, 68, 68, 0.2) 100%);
+        border-color: rgba(245, 158, 11, 0.3);
+        color: #fbbf24;
+    }
+
+    .ai-content {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .ai-tab-content {
+        display: none;
+        flex: 1;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .ai-tab-content.active {
+        display: flex;
+    }
+
+    .ai-chat-history {
+        flex: 1;
+        overflow-y: auto;
+        padding: 1.5rem 2rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .ai-chat-message {
+        max-width: 75%;
+        padding: 1rem 1.25rem;
+        border-radius: 16px;
+        font-size: 0.95rem;
+        line-height: 1.6;
+        animation: messageSlideIn 0.3s ease;
+    }
+
+    @keyframes messageSlideIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .ai-chat-message.user {
+        align-self: flex-end;
+        background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+        color: white;
+    }
+
+    .ai-chat-message.assistant {
+        align-self: flex-start;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: rgba(255, 255, 255, 0.9);
+    }
+
+    .ai-chat-input-area {
+        padding: 1.5rem 2rem;
+        background: rgba(0, 0, 0, 0.2);
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        display: flex;
+        gap: 1rem;
+    }
+
+    .ai-chat-input-area input {
+        flex: 1;
+        padding: 1rem 1.25rem;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 16px;
+        color: white;
+        font-size: 0.95rem;
+        outline: none;
+        transition: all 0.3s ease;
+    }
+
+    .ai-chat-input-area input:focus {
+        border-color: #f59e0b;
+        background: rgba(255, 255, 255, 0.05);
+        box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.1);
+    }
+
+    .ai-send-btn {
+        width: 50px;
+        height: 50px;
+        background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
+        border: none;
+        border-radius: 16px;
+        color: white;
+        font-size: 1.1rem;
+        cursor: pointer;
+        box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4);
+        transition: all 0.3s ease;
+    }
+
+    .ai-send-btn:hover {
+        transform: scale(1.05) rotate(-5deg);
+    }
+
+    .ai-typing-indicator {
+        display: inline-flex;
+        gap: 5px;
+        padding: 1rem 1.25rem;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 16px;
+    }
+
+    .ai-typing-dot {
+        width: 8px;
+        height: 8px;
+        background: rgba(255, 255, 255, 0.5);
+        border-radius: 50%;
+        animation: typingBounce 1.4s infinite;
+    }
+
+    .ai-typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .ai-typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes typingBounce {
+        0%, 60%, 100% { transform: translateY(0); }
+        30% { transform: translateY(-10px); }
+    }
+</style>
+
+<!-- AI ASSISTANT JAVASCRIPT -->
+<script>
+    let currentConversationId = null;
+
+    function openAIAssistant() {
+        const modal = document.getElementById('ai-assistant-modal');
+        modal.style.display = 'flex';
+        setTimeout(() => modal.classList.add('show'), 10);
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeAIAssistant() {
+        const modal = document.getElementById('ai-assistant-modal');
+        modal.classList.remove('show');
+        setTimeout(() => {
+            modal.style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }, 300);
+    }
+
+    function switchAITab(tabName) {
+        // Update tabs
+        document.querySelectorAll('.ai-tab').forEach(tab => tab.classList.remove('active'));
+        document.querySelector(`.ai-tab[data-tab="${tabName}"]`).classList.add('active');
+
+        // Update content
+        document.querySelectorAll('.ai-tab-content').forEach(content => content.classList.remove('active'));
+        document.getElementById(`ai-${tabName}-tab`).classList.add('active');
+    }
+
+    function handleAIChatKeypress(event) {
+        if (event.key === 'Enter') {
+            sendAIMessage();
+        }
+    }
+
+    async function sendAIMessage() {
+        const input = document.getElementById('ai-chat-input');
+        const message = input.value.trim();
+        
+        if (!message) return;
+
+        const chatHistory = document.getElementById('ai-chat-history');
+        
+        // Clear placeholder if first message
+        if (chatHistory.querySelector('i.fa-robot')) {
+            chatHistory.innerHTML = '';
+        }
+
+        // Add user message
+        const userMsg = document.createElement('div');
+        userMsg.className = 'ai-chat-message user';
+        userMsg.textContent = message;
+        chatHistory.appendChild(userMsg);
+
+        input.value = '';
+        chatHistory.scrollTop = chatHistory.scrollHeight;
+
+        // Show typing indicator
+        const typingIndicator = document.createElement('div');
+        typingIndicator.className = 'ai-typing-indicator';
+        typingIndicator.innerHTML = '<div class="ai-typing-dot"></div><div class="ai-typing-dot"></div><div class="ai-typing-dot"></div>';
+        chatHistory.appendChild(typingIndicator);
+        chatHistory.scrollTop = chatHistory.scrollHeight;
+
+        try {
+            const response = await fetch('/ai/chat/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    message: message,
+                    conversation_id: currentConversationId
+                })
+            });
+
+            const data = await response.json();
+
+            // Remove typing indicator
+            typingIndicator.remove();
+
+            if (data.success) {
+                currentConversationId = data.conversation_id;
+
+                // Add AI response
+                const aiMsg = document.createElement('div');
+                aiMsg.className = 'ai-chat-message assistant';
+                aiMsg.innerHTML = data.response.replace(/\n/g, '<br>');
+                chatHistory.appendChild(aiMsg);
+                chatHistory.scrollTop = chatHistory.scrollHeight;
+            } else {
+                throw new Error(data.error || 'Unknown error');
+            }
+        } catch (error) {
+            typingIndicator.remove();
+            const errorMsg = document.createElement('div');
+            errorMsg.className = 'ai-chat-message assistant';
+            errorMsg.style.borderColor = 'rgba(239, 68, 68, 0.3)';
+            errorMsg.textContent = 'Sorry, I encountered an error. Please try again.';
+            chatHistory.appendChild(errorMsg);
+        }
+    }
+
+    async function generateImage() {
+        const prompt = document.getElementById('ai-image-prompt').value.trim();
+        const style = document.getElementById('ai-image-style').value;
+
+        if (!prompt) {
+            alert('Please enter an image description!');
+            return;
+        }
+
+        const generateBtn = event.target;
+        const originalText = generateBtn.innerHTML;
+        generateBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generating...';
+        generateBtn.disabled = true;
+
+        try {
+            const response = await fetch('/ai/generate-image/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ prompt, style })
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                const container = document.getElementById('ai-generated-image-container');
+                const img = document.getElementById('ai-generated-image');
+                img.src = data.image_url;
+                container.style.display = 'block';
+            } else {
+                alert('Error: ' + data.error);
+            }
+        } catch (error) {
+            alert('Failed to generate image. Please try again.');
+        } finally {
+            generateBtn.innerHTML = originalText;
+            generateBtn.disabled = false;
+        }
+    }
+
+    async function improvePrompt() {
+        const promptInput = document.getElementById('ai-image-prompt');
+        const prompt = promptInput.value.trim();
+
+        if (!prompt) {
+            alert('Please enter a prompt first!');
+            return;
+        }
+
+        try {
+            const response = await fetch('/ai/improve-prompt/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ prompt })
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                promptInput.value = data.improved_prompt;
+            }
+        } catch (error) {
+            console.error('Error improving prompt:', error);
+        }
+    }
+
+    function downloadGeneratedImage() {
+        const img = document.getElementById('ai-generated-image');
+        const link = document.createElement('a');
+        link.href = img.src;
+        link.download = 'gado-ai-generated-image.jpg';
+        link.click();
+    }
+
+    function saveToProducts() {
+        alert('This feature will save the image to your product catalog. Coming soon!');
+    }
+
+    // Close modal on escape key
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeAIAssistant();
+        }
+    });
+</script>

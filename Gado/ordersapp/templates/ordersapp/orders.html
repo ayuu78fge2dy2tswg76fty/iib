@@ -1,0 +1,544 @@
+{% extends 'usersapp/base.html' %}
+
+{% block title %}My Orders | Gado History{% endblock %}
+
+{% block page_title %}Order Management{% endblock %}
+
+{% block extra_head %}
+<!-- html2canvas for receipt sharing -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+    .order-header-stats {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 2.5rem;
+    }
+    .order-stat {
+        background: var(--bg-sidebar); padding: 1.25rem; border-radius: var(--radius-md); display: flex; flex-direction: column; border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);
+    }
+    .order-stat .label { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.5rem; }
+    .order-stat .value { font-size: 1.25rem; font-weight: 800; color: var(--text-main); }
+
+    .table-responsive { background: var(--bg-sidebar); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-premium); border: 1px solid var(--border-color); }
+    table { width: 100%; border-collapse: collapse; }
+    th { background: rgba(255, 255, 255, 0.02); padding: 1rem 1.5rem; text-align: left; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; border-bottom: 1px solid var(--border-color); }
+    td { padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-color); font-size: 0.9375rem; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+
+    .status-badge { padding: 0.375rem 0.875rem; border-radius: 20px; font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.375rem; transition: var(--transition); }
+    .status-pending { background: rgba(245, 158, 11, 0.1); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.2); }
+    .status-shipped { background: rgba(59, 130, 246, 0.1); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.2); }
+    .status-delivered { background: rgba(16, 185, 129, 0.1); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.2); }
+    .status-canceled { background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2); }
+
+    .btn-action-sm { padding: 0.5rem 0.875rem; border-radius: 8px; font-size: 0.8125rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 0.375rem; transition: var(--transition); background: rgba(255, 255, 255, 0.05); color: var(--text-main); border: 1px solid var(--border-color); cursor: pointer; }
+    .btn-action-sm:hover { background: var(--bg-sidebar); color: white; border-color: var(--primary); }
+
+    .btn-star { color: #94a3b8; transition: var(--transition); }
+    .btn-star.active { color: #f59e0b; }
+    .btn-star:hover { transform: scale(1.2); }
+
+    .btn-share { color: var(--primary); background: rgba(79, 70, 229, 0.1); border: 1px solid rgba(79, 70, 229, 0.2); }
+    .btn-share:hover { background: var(--primary); color: white; }
+
+    /* Hidden Sharing Template */
+    #sharing-receipt {
+        position: fixed; left: -9999px; top: -9999px;
+        width: 400px; padding: 30px; background: #0f172a; color: white;
+        border-radius: 20px; font-family: 'Inter', sans-serif;
+    }
+    .receipt-brand { text-align: center; margin-bottom: 25px; }
+    .receipt-brand h2 { color: #4f46e5; margin: 0; font-size: 24px; letter-spacing: 2px; }
+    .receipt-line { border-bottom: 1px dashed rgba(255,255,255,0.1); margin: 15px 0; }
+    .receipt-item { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; }
+    .receipt-total { font-size: 20px; font-weight: 800; color: #4f46e5; display: flex; justify-content: space-between; margin-top: 15px; }
+
+    /* Modal Styling */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); z-index: 2000; align-items: center; justify-content: center; padding: 1rem; }
+    .modal-overlay.active { display: flex; }
+    .modal-content { background: var(--bg-sidebar); border-radius: var(--radius-lg); width: 100%; max-width: 600px; padding: 2.5rem; box-shadow: var(--shadow-premium); position: relative; border: 1px solid var(--border-color); backdrop-filter: blur(20px); }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem; }
+    .close-modal { background: none; border: none; font-size: 1.5rem; color: var(--text-muted); cursor: pointer; }
+
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    .detail-item label { display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.25rem; }
+    .detail-item span { font-weight: 600; color: var(--text-main); }
+
+    .detail-image { width: 100%; height: 180px; object-fit: cover; border-radius: 12px; margin-bottom: 1rem; background: #f8fafc; }
+
+    @media (max-width: 640px) { .detail-grid { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="order-header-stats">
+    <div class="order-stat">
+        <span class="label">Total Orders</span>
+        <span class="value">{{ orders.count }}</span>
+    </div>
+    <div class="order-stat">
+        <span class="label">Active Sessions</span>
+        <span class="value">1</span>
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table>
+        <thead>
+            <tr>
+                <th>Order ID</th>
+                <th>Product</th>
+                <th>Total Amout</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th style="text-align: right;">Action</th>
+            </tr>
+        </thead>
+        <tbody id="orders-table-body">
+            {% for order in orders %}
+            <tr id="order-row-{{ order.id }}">
+                <td>
+                    <span style="font-weight: 700; color: var(--primary);">#ORD-{{ order.id }}</span>
+                    {% if order.is_starred %}
+                        <i class="fa-solid fa-star" style="color: #f59e0b; font-size: 0.75rem; margin-left: 5px;"></i>
+                    {% endif %}
+                </td>
+                <td>
+                    <span style="font-weight: 600;">
+                        {% with items=order.items.all %}
+                            {{ items.first.product.name }}
+                            {% if items.count > 1 %}
+                                <span style="color: var(--text-muted); font-size: 0.8rem; font-weight: 400;">+ {{ items.count|add:"-1" }} more</span>
+                            {% endif %}
+                        {% endwith %}
+                    </span>
+                </td>
+                <td style="font-weight: 700;">${{ order.total_price }}</td>
+                <td>{{ order.order_date|date:"d M, Y" }}</td>
+                <td>
+                    <span class="status-badge status-{{ order.status }}" id="status-badge-{{ order.id }}">
+                        <i class="fa-solid fa-circle" style="font-size: 6px;"></i>
+                        <span class="status-text">{{ order.get_status_display }}</span>
+                    </span>
+                </td>
+                <td style="text-align: right;">
+                    <button onclick="viewOrderDetails({{ order.id }})" class="btn-action-sm">
+                        <i class="fa-solid fa-eye"></i> Details
+                    </button>
+                    {% if order.status == 'delivered' %}
+                    <button onclick="confirmReorder({{ order.id }})" class="btn-action-sm" style="margin-left:8px; color: #10b981; border-color: rgba(16, 185, 129, 0.2); background: rgba(16, 185, 129, 0.1);">
+                        <i class="fa-solid fa-rotate-right"></i> Reorder
+                    </button>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" style="text-align: center; padding: 5rem 2rem;">No orders found.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Order Detail Modal -->
+<div class="modal-overlay" id="orderDetailModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <h3 id="modal-order-id" style="font-weight: 800; margin: 0;">Order Details</h3>
+                <button id="modal-star-btn" class="btn-star" style="background: none; border: none; font-size: 1.25rem; cursor: pointer;">
+                    <i class="fa-solid fa-star"></i>
+                </button>
+            </div>
+            <div style="display: flex; gap: 0.75rem; align-items: center;">
+                <button onclick="shareOrderAsImage()" class="btn-action-sm btn-share">
+                    <i class="fa-solid fa-share-nodes"></i> Share
+                </button>
+                <button class="close-modal" onclick="closeOrderModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+        </div>
+        <div id="modal-loader" style="text-align: center; padding: 2rem; display: none;">
+            <i class="fa-solid fa-spinner fa-spin" style="font-size: 2rem; color: var(--primary);"></i>
+        </div>
+        <div id="modal-body-content">
+            <div id="items-list-container" style="margin-bottom: 2rem;">
+                <table style="width: 100%; border-collapse: collapse; font-size: 0.875rem;">
+                    <thead>
+                        <tr style="border-bottom: 2px solid #f1f5f9;">
+                            <th style="padding: 0.75rem 0; text-align: left; color: var(--text-muted);">Product</th>
+                            <th style="padding: 0.75rem 0; text-align: center; color: var(--text-muted);">Qty</th>
+                            <th style="padding: 0.75rem 0; text-align: right; color: var(--text-muted);">Price</th>
+                        </tr>
+                    </thead>
+                    <tbody id="det-items-body">
+                    </tbody>
+                </table>
+            </div>
+            <div class="detail-grid">
+                <div class="detail-item"><label>Status</label><span id="det-status"></span></div>
+                <div class="detail-item"><label>Order Date</label><span id="det-date"></span></div>
+                <div class="detail-item"><label>Total Price</label><span id="det-total" style="color: var(--primary); font-size: 1.1rem;"></span></div>
+                <div class="detail-item"><label>Phone</label><span id="det-phone"></span></div>
+                <div class="detail-item"><label>Payment Method</label><span id="det-payment"></span></div>
+                <div class="detail-item" style="grid-column: span 2;"><label>Shipping Address</label><span id="det-address"></span></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Reorder Confirmation Modal -->
+<div class="modal-overlay" id="reorderModal">
+    <div class="modal-content" style="max-width: 500px;">
+        <div class="modal-header">
+            <h3 style="font-weight: 800; margin: 0; display: flex; align-items: center; gap: 10px;">
+                <i class="fa-solid fa-rotate-right" style="color: #10b981;"></i> Confirm Reorder
+            </h3>
+            <button class="close-modal" onclick="closeReorderModal()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div style="text-align: center; margin-bottom: 2rem;">
+            <div style="font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.5rem;">
+                Mahubta inad dalbata?
+            </div>
+            <p style="color: var(--text-muted); font-size: 0.9rem;">Are you sure you want to reorder these items?</p>
+        </div>
+        
+        <div style="background: rgba(255, 255, 255, 0.03); padding: 1.5rem; border-radius: 12px; margin-bottom: 2rem; border: 1px solid var(--border-color);">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border-color);">
+                <span style="color: var(--text-muted); font-weight: 600;">Total Price</span>
+                <span id="reorder-total" style="font-weight: 800; color: #10b981; font-size: 1.2rem;"></span>
+            </div>
+            <div id="reorder-items-preview" style="text-align: left; font-size: 0.9rem; color: var(--text-main);">
+                <!-- Items populated by JS -->
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 1rem;">
+            <button onclick="closeReorderModal()" style="flex: 1; padding: 1rem; border-radius: 12px; border: 1px solid var(--border-color); background: rgba(255, 255, 255, 0.05); color: var(--text-main); font-weight: 700; cursor: pointer;">Cancel</button>
+            <button id="confirm-reorder-btn" style="flex: 1; padding: 1rem; border-radius: 12px; border: none; background: #10b981; color: white; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                <i class="fa-solid fa-check"></i> Order Again
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden Receipt Template for Sharing (Customer-Friendly Style) -->
+<div id="sharing-receipt">
+    <!-- Vibrant Header with wave pattern -->
+    <div class="receipt-brand" style="background: linear-gradient(135deg, #f59e0b 0%, #f97316 50%, #ec4899 100%); padding: 30px 25px; position: relative; overflow: hidden; border-radius: 20px 20px 0 0;">
+        <div style="position: absolute; top: -50px; right: -50px; width: 150px; height: 150px; background: rgba(255,255,255,0.15); border-radius: 50%; filter: blur(30px);"></div>
+        <div style="position: absolute; bottom: -40px; left: -40px; width: 130px; height: 130px; background: rgba(255,255,255,0.1); border-radius: 50%; filter: blur(25px);"></div>
+        <div style="position: relative; z-index: 1; text-align: center;">
+            <div style="display: inline-flex; align-items: center; justify-content: center; width: 65px; height: 65px; background: rgba(255,255,255,0.25); border-radius: 50%; margin-bottom: 12px; backdrop-filter: blur(10px); box-shadow: 0 8px 20px rgba(0,0,0,0.15);">
+                <i class="fa-solid fa-receipt" style="font-size: 28px; color: white;"></i>
+            </div>
+            <h2 style="color: white; margin: 0; font-size: 32px; letter-spacing: 4px; font-weight: 900; text-shadow: 0 4px 12px rgba(0,0,0,0.2);">GADO STORE</h2>
+            <p style="font-size: 12px; color: rgba(255,255,255,0.95); margin: 8px 0 0 0; font-weight: 700; letter-spacing: 1px;">✨ Your Digital Receipt ✨</p>
+        </div>
+    </div>
+    
+    <!-- Order ID with badge style -->
+    <div style="text-align: center; padding: 22px 25px; background: linear-gradient(180deg, rgba(249, 115, 22, 0.08) 0%, transparent 100%);">
+        <div id="receipt-id" style="font-weight: 900; font-size: 22px; background: linear-gradient(135deg, #f59e0b, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 6px; letter-spacing: 1.5px;"></div>
+        <div id="receipt-date" style="font-size: 13px; color: #94a3b8; font-weight: 600;"></div>
+    </div>
+    
+    <!-- Items Section -->
+    <div style="padding: 0 25px 20px;">
+        <div style="background: linear-gradient(135deg, rgba(245, 158, 11, 0.08) 0%, rgba(236, 72, 153, 0.08) 100%); padding: 18px; border-radius: 16px; border: 2px solid rgba(245, 158, 11, 0.2);">
+            <div style="font-size: 11px; font-weight: 800; color: #f59e0b; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 15px; display: flex; align-items: center; gap: 8px;">
+                <i class="fa-solid fa-shopping-bag"></i>
+                <span>Your Items</span>
+            </div>
+            <div id="receipt-items"></div>
+        </div>
+    </div>
+    
+    <div class="receipt-line"></div>
+    
+    <!-- Order Details Grid -->
+    <div style="padding: 0 25px 20px;">
+        <div style="background: linear-gradient(135deg, rgba(79, 70, 229, 0.05) 0%, rgba(236, 72, 153, 0.05) 100%); padding: 18px; border-radius: 16px; border: 1px solid rgba(100, 116, 139, 0.1);">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                <div class="receipt-item" style="font-weight: 700; flex-direction: column; align-items: flex-start; background: rgba(255,255,255,0.4); padding: 12px; border-radius: 10px; border-left: 4px solid #f59e0b;">
+                    <span style="font-size: 10px; color: #94a3b8; margin-bottom: 4px; text-transform: uppercase; font-weight: 800;">Status</span>
+                    <span id="receipt-status" style="text-transform: uppercase; font-size: 13px; color: #0f172a;"></span>
+                </div>
+                <div class="receipt-item" style="flex-direction: column; align-items: flex-start; background: rgba(255,255,255,0.4); padding: 12px; border-radius: 10px; border-left: 4px solid #ec4899;">
+                    <span style="font-size: 10px; color: #94a3b8; margin-bottom: 4px; text-transform: uppercase; font-weight: 800;">Payment</span>
+                    <span id="receipt-payment" style="text-transform: uppercase; font-size: 13px; font-weight: 700; color: #0f172a;"></span>
+                </div>
+            </div>
+            <div style="background: rgba(255,255,255,0.5); padding: 14px; border-radius: 10px;">
+                <div style="font-size: 10px; color: #64748b; margin-bottom: 8px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;">
+                    <i class="fa-solid fa-truck-fast" style="color: #f59e0b;"></i> Delivery Details
+                </div>
+                <div class="receipt-item" style="margin-bottom: 6px;">
+                    <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #475569;"><i class="fa-solid fa-phone" style="color: #f59e0b; font-size: 11px;"></i> Phone</span>
+                    <span id="receipt-phone" style="font-weight: 700; font-size: 12px; color: #0f172a;"></span>
+                </div>
+                <div class="receipt-item">
+                    <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #475569;"><i class="fa-solid fa-location-dot" style="color: #ec4899; font-size: 11px;"></i> Address</span>
+                    <span id="receipt-address" style="font-weight: 700; font-size: 12px; color: #0f172a;"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="receipt-line"></div>
+    
+    <!-- Total with vibrant styling -->
+    <div style="padding: 22px 25px; background: linear-gradient(135deg, rgba(245, 158, 11, 0.12) 0%, rgba(236, 72, 153, 0.12) 100%); border-top: 3px solid rgba(245, 158, 11, 0.4);">
+        <div id="receipt-total" class="receipt-total" style="align-items: center;">
+            <span style="font-size: 15px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 1.5px;">Grand Total</span>
+            <span id="receipt-total-val" style="font-size: 32px; font-weight: 900; background: linear-gradient(135deg, #f59e0b, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -1px;"></span>
+        </div>
+    </div>
+    
+    <!-- Footer with heart -->
+    <div style="text-align: center; padding: 22px 25px; background: linear-gradient(180deg, transparent 0%, rgba(245, 158, 11, 0.05) 100%); border-radius: 0 0 20px 20px;">
+        <div style="font-size: 13px; color: #64748b; font-weight: 700; line-height: 1.8;">
+            <i class="fa-solid fa-heart" style="color: #ec4899; font-size: 14px;"></i>
+            Thank you for shopping with us!<br>
+            <span style="color: #f59e0b; font-weight: 800; letter-spacing: 0.5px;">www.gadostore.com</span>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function viewOrderDetails(orderId) {
+        const modal = document.getElementById('orderDetailModal');
+        const loader = document.getElementById('modal-loader');
+        const content = document.getElementById('modal-body-content');
+        const itemsBody = document.getElementById('det-items-body');
+        const starBtn = document.getElementById('modal-star-btn');
+        
+        modal.dataset.currentOrderId = orderId; // Save for share function
+        modal.classList.add('active');
+        loader.style.display = 'block';
+        content.style.display = 'none';
+        itemsBody.innerHTML = '';
+
+        fetch(`/orders/order-detail/${orderId}/`)
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('modal-order-id').innerText = `Order #ORD-${data.id}`;
+                document.getElementById('det-total').innerText = `$${data.total_price}`;
+                document.getElementById('det-status').innerText = data.status_display;
+                document.getElementById('det-date').innerText = data.order_date;
+                document.getElementById('det-address').innerText = data.address;
+                document.getElementById('det-phone').innerText = data.phone;
+                document.getElementById('det-payment').innerText = data.payment_method_display;
+                
+                // Star logic
+                starBtn.onclick = () => toggleStar(data.id);
+                if (data.is_starred) starBtn.classList.add('active');
+                else starBtn.classList.remove('active');
+
+                // Prepare Receipt Sharing Content
+                document.getElementById('receipt-id').innerText = `#ORD-${data.id}`;
+                document.getElementById('receipt-date').innerText = data.order_date;
+                document.getElementById('receipt-status').innerText = data.status_display;
+                document.getElementById('receipt-phone').innerText = data.phone;
+                document.getElementById('receipt-address').innerText = data.address;
+                document.getElementById('receipt-payment').innerText = data.payment_method_display;
+                document.getElementById('receipt-total-val').innerText = `$${data.total_price}`;
+                let recItems = document.getElementById('receipt-items');
+                recItems.innerHTML = '';
+
+                data.items.forEach(item => {
+                    const row = `
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding: 1rem 0; display: flex; align-items: center; gap: 0.75rem;">
+                                ${item.image_url ? `<img src="${item.image_url}" style="width: 40px; height: 40px; object-fit: cover; border-radius: 8px;">` : `<div style="width: 40px; height: 40px; background: rgba(255, 255, 255, 0.05); border-radius: 8px; display: flex; align-items: center; justify-content: center;"><i class="fa-solid fa-box" style="color: var(--text-muted);"></i></div>`}
+                                <span style="font-weight: 600; color: var(--text-main);">${item.product_name}</span>
+                            </td>
+                            <td style="padding: 1rem 0; text-align: center; font-weight: 600;">${item.quantity}</td>
+                            <td style="padding: 1rem 0; text-align: right; font-weight: 700; color: var(--text-main);">$${item.price}</td>
+                        </tr>
+                    `;
+                    itemsBody.insertAdjacentHTML('beforeend', row);
+
+                    // Add to share receipt
+                    recItems.insertAdjacentHTML('beforeend', `
+                        <div class="receipt-item" style="align-items: center; margin-bottom: 12px;">
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                ${item.image_url ? `<img src="${item.image_url}" style="width: 30px; height: 30px; border-radius: 4px; object-fit: cover;">` : ''}
+                                <span>${item.quantity}x ${item.product_name}</span>
+                            </div>
+                            <span>$${item.price}</span>
+                        </div>
+                    `);
+                });
+
+                loader.style.display = 'none';
+                content.style.display = 'block';
+            })
+            .catch(err => {
+                console.error('Error fetching order details:', err);
+                closeOrderModal();
+            });
+    }
+
+    function toggleStar(orderId) {
+        const btn = document.getElementById('modal-star-btn');
+        btn.classList.add('fa-beat');
+        
+        fetch(`/orders/toggle-star/${orderId}/`)
+            .then(r => r.json())
+            .then(data => {
+                btn.classList.remove('fa-beat');
+                if (data.is_starred) btn.classList.add('active');
+                else btn.classList.remove('active');
+            });
+    }
+
+    async function shareOrderAsImage() {
+        const btn = document.querySelector('.btn-share');
+        const originalHtml = btn.innerHTML;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Snap...';
+        btn.disabled = true;
+
+        const receipt = document.getElementById('sharing-receipt');
+        
+        try {
+            const canvas = await html2canvas(receipt, {
+                backgroundColor: '#0f172a',
+                scale: 2, // High quality
+                logging: false
+            });
+
+            canvas.toBlob(async (blob) => {
+                const file = new File([blob], 'Gado_Order_Receipt.png', { type: 'image/png' });
+                
+                // Use Web Share API if possible
+                if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({
+                        files: [file],
+                        title: 'My Gado Store Order',
+                        text: 'Just placed an order at Gado Store! Check out my receipt.'
+                    });
+                } else {
+                    // Fallback: Download
+                    const link = document.createElement('a');
+                    link.download = 'Gado_Order_Receipt.png';
+                    link.href = URL.createObjectURL(blob);
+                    link.click();
+                    alert('Digital Receipt downloaded! You can now share it on WhatsApp or Facebook.');
+                }
+                
+                btn.innerHTML = originalHtml;
+                btn.disabled = false;
+            });
+        } catch (err) {
+            console.error('Sharing failed:', err);
+            btn.innerHTML = originalHtml;
+            btn.disabled = false;
+        }
+    }
+
+    function closeOrderModal() {
+        document.getElementById('orderDetailModal').classList.remove('active');
+    }
+
+    // Real-time Status Polling
+    function pollOrderStatus() {
+        fetch('/orders/check-orders-status/')
+            .then(response => response.json())
+            .then(data => {
+                data.orders.forEach(order => {
+                    const badge = document.getElementById(`status-badge-${order.id}`);
+                    if (badge) {
+                        const currentStatus = Array.from(badge.classList).find(c => c.startsWith('status-') && c !== 'status-badge');
+                        const newStatusClass = `status-${order.status}`;
+                        
+                        if (currentStatus !== newStatusClass) {
+                            badge.classList.remove(currentStatus);
+                            badge.classList.add(newStatusClass);
+                            badge.querySelector('.status-text').innerText = order.status_display;
+                            
+                            // Visual feedback for update
+                            badge.style.transform = 'scale(1.1)';
+                            setTimeout(() => badge.style.transform = 'scale(1)', 300);
+                        }
+                    }
+                });
+            })
+            .catch(err => console.error('Status check failed:', err));
+    }
+
+    // Start polling every 10 seconds
+    setInterval(pollOrderStatus, 10000);
+
+    window.onclick = function(event) {
+        let modal = document.getElementById('orderDetailModal');
+        let reorderModal = document.getElementById('reorderModal');
+        if (event.target == modal) closeOrderModal();
+        if (event.target == reorderModal) closeReorderModal();
+    }
+
+    // Reorder Logic
+    let currentReorderId = null;
+
+    function confirmReorder(orderId) {
+        const modal = document.getElementById('reorderModal');
+        const totalEl = document.getElementById('reorder-total');
+        const itemsEl = document.getElementById('reorder-items-preview');
+        const confirmBtn = document.getElementById('confirm-reorder-btn');
+        
+        // Show loading state first maybe? Or just open after fetch.
+        // Let's open and show loading.. or simple text
+        itemsEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Loading details...';
+        totalEl.innerText = '...';
+        modal.classList.add('active');
+        currentReorderId = orderId;
+
+        // Fetch details to populate
+        fetch(`/orders/order-detail/${orderId}/`)
+            .then(res => res.json())
+            .then(data => {
+                totalEl.innerText = `$${data.total_price}`;
+                itemsEl.innerHTML = '';
+                data.items.forEach(item => {
+                    itemsEl.innerHTML += `
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                            <span>${item.quantity}x ${item.product_name}</span>
+                            <span>$${item.price}</span>
+                        </div>
+                    `;
+                });
+                
+                confirmBtn.onclick = () => finalizeReorder(orderId);
+            });
+    }
+
+    function closeReorderModal() {
+        document.getElementById('reorderModal').classList.remove('active');
+        currentReorderId = null;
+    }
+
+    function finalizeReorder(orderId) {
+        const btn = document.getElementById('confirm-reorder-btn');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Processing...';
+        btn.disabled = true;
+
+        fetch(`/orders/reorder/${orderId}/`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    // Reload to show new order
+                    window.location.reload(); 
+                } else {
+                    alert('Error: ' + data.message);
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                alert('Failed to reorder. Please try again.');
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            });
+    }
+</script>
+{% endblock %}

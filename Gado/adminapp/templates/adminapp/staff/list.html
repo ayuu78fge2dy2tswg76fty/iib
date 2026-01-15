@@ -1,0 +1,410 @@
+{% extends 'adminapp/base.html' %}
+
+{% block title %}Admin Staff | Gado Admin{% endblock %}
+{% block page_title %}Staff Management{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+        <h3 style="font-weight: 800; font-size: 1.1rem;"><i class="fa-solid fa-user-shield" style="color: var(--primary);"></i> Administrative Team</h3>
+        
+        <form style="display: flex; gap: 8px; flex-grow: 1; max-width: 400px;">
+            <div style="position: relative; flex-grow: 1;">
+                <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--text-light); font-size: 0.9rem;"></i>
+                <input type="text" name="q" placeholder="Search Staff..." value="{{ request.GET.q|default:'' }}" class="form-control" style="padding-left: 44px; background: var(--bg-body);">
+            </div>
+            <button type="submit" class="btn btn-primary">Search</button>
+        </form>
+
+        {% if admin.id == 1 %}
+        <a href="{% url 'admin_member_add' %}" class="btn btn-primary">
+            <i class="fa-solid fa-plus"></i> Add New Member
+        </a>
+        {% endif %}
+    </div>
+
+    <div class="data-table-wrapper">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Staff Member</th>
+                    <th>Role & Status</th>
+                    <th>Permissions</th>
+                    <th style="text-align: right;">Operations</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in admins %}
+                <tr>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <div style="width: 40px; height: 40px; border-radius: 50%; background: var(--bg-body); display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--primary); border: 2px solid var(--border-color);">
+                                {{ a.username|slice:":1"|upper }}
+                            </div>
+                            <div>
+                                <span style="display: block; font-weight: 800; color: var(--text-main);">{{ a.get_full_name|default:a.username }}</span>
+                                <span style="font-size: 0.75rem; color: var(--text-muted);">{{ a.email }}</span>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        {% if a.is_superuser %}
+                        <span class="badge" style="background: rgba(139, 92, 246, 0.1); color: #8b5cf6;">
+                            <i class="fa-solid fa-crown"></i> Superuser
+                        </span>
+                        {% elif a.is_staff %}
+                        <span class="badge badge-info">
+                            <i class="fa-solid fa-user-tie"></i> Staff Member
+                        </span>
+                        {% else %}
+                        <span class="badge badge-danger">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div style="display: flex; gap: 5px; flex-wrap: wrap;">
+                            {% if a.is_superuser %}
+                                <span class="badge badge-success" style="font-size: 0.65rem;">FULL ACCESS</span>
+                            {% else %}
+                                <span class="badge" style="font-size: 0.65rem; background: var(--bg-body);">Standard Access</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td style="text-align: right;">
+                        <div style="display: flex; gap: 8px; justify-content: flex-end;">
+                            <button onclick="viewAdminDetails('{{ a.id }}')" class="btn" style="background: var(--bg-body); padding: 8px; color: #10b981;">
+                                <i class="fa-solid fa-eye"></i>
+                            </button>
+                            
+                            {% if admin.id == 1 %}
+                            {% if a.id == 1 %}
+                            <button onclick="startSuperAdminEdit('{{ a.id }}')" class="btn" style="background: var(--bg-body); padding: 8px; color: var(--primary);">
+                                <i class="fa-solid fa-user-pen"></i>
+                            </button>
+                            {% else %}
+                            <a href="{% url 'admin_member_edit' a.id %}" class="btn" style="background: var(--bg-body); padding: 8px; color: var(--primary);">
+                                <i class="fa-solid fa-user-pen"></i>
+                            </a>
+                            {% endif %}
+                            {% if a.id != user.id %}
+                            <button onclick="openDeleteModal('{{ a.id }}', '{{ a.username }}', {{ a.is_superuser|yesno:'true,false' }})" class="btn" style="background: var(--bg-body); padding: 8px; color: #ef4444;">
+                                <i class="fa-solid fa-user-xmark"></i>
+                            </button>
+                            {% endif %}
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" style="text-align: center; padding: 4rem; color: var(--text-light);">
+                        <i class="fa-solid fa-users-slash" style="display: block; font-size: 3rem; margin-bottom: 1rem; opacity: 0.3;"></i>
+                        Maya cid maamulayaasha ka mid ah oo la helay.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div id="deleteModal" class="modal-overlay" style="display: none; opacity: 0; transition: opacity 0.3s ease; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(4px); z-index: 9999; align-items: center; justify-content: center;">
+    <div class="modal-content" id="deleteModalContent" style="max-width: 500px; width: 90%; margin: 20px; padding: 2.5rem; transform: scale(0.9); transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); background: var(--bg-sidebar); box-shadow: var(--shadow-premium); border-radius: 20px; position: relative; border: 1px solid var(--border-color); backdrop-filter: blur(20px);">
+        <!-- Icon Section -->
+        <div style="margin-bottom: 2rem; position: relative;">
+            <div style="width: 90px; height: 90px; background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto; position: relative; box-shadow: 0 10px 30px -5px rgba(220, 38, 38, 0.4);">
+                <div style="position: absolute; width: 100%; height: 100%; border-radius: 50%; background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%); opacity: 0.15; animation: pulse 2s infinite;"></div>
+                <i class="fa-solid fa-shield-exclamation" style="font-size: 2.5rem; color: #dc2626; position: relative; z-index: 1;"></i>
+            </div>
+        </div>
+
+        <!-- Content Section -->
+        <div style="text-align: center; margin-bottom: 2rem;">
+            <h3 style="font-weight: 800; font-size: 1.75rem; color: white; margin-bottom: 1rem; letter-spacing: -0.025em;">Confirm Admin Deletion</h3>
+            <p style="color: var(--text-muted); font-size: 1rem; line-height: 1.6; margin-bottom: 1.25rem;">
+                Ma hubtaa in aad tirtirto maamulaha
+            </p>
+            <div style="display: inline-block; background: rgba(239, 68, 68, 0.05); padding: 1rem 2rem; border-radius: 14px; border: 2px solid #dc2626; box-shadow: 0 4px 12px rgba(220, 38, 38, 0.15);">
+                <span id="deleteUsername" style="font-weight: 800; font-size: 1.25rem; color: #dc2626;"></span>
+            </div>
+        </div>
+        
+        <!-- Form Section -->
+        <form id="deleteForm" method="POST" action="" style="margin-bottom: 0;">
+            {% csrf_token %}
+            
+            <!-- Warning Alert -->
+            <div style="background: rgba(245, 158, 11, 0.05); border-left: 5px solid #f59e0b; padding: 1.25rem; border-radius: 12px; margin-bottom: 2rem; display: flex; gap: 14px; align-items: start; box-shadow: 0 2px 8px rgba(245, 158, 11, 0.1);">
+                <i class="fa-solid fa-triangle-exclamation" style="color: #f59e0b; font-size: 1.4rem; margin-top: 2px; flex-shrink: 0;"></i>
+                <div style="flex: 1;">
+                    <p style="font-size: 0.9rem; color: #f59e0b; font-weight: 700; margin: 0 0 0.25rem 0;">This action cannot be undone</p>
+                    <p style="font-size: 0.85rem; color: #d97706; margin: 0; line-height: 1.5;">All associated data will be permanently removed from the system</p>
+                </div>
+            </div>
+
+            <!-- Password Input -->
+            <div class="form-group" style="margin-bottom: 2rem; text-align: left;">
+                <label style="font-size: 0.95rem; font-weight: 700; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 10px; color: white;">
+                    <i class="fa-solid fa-key" style="color: #8b5cf6; font-size: 1rem;"></i>
+                    Super Admin Password
+                </label>
+                <div style="position: relative;">
+                    <i class="fa-solid fa-lock" style="position: absolute; left: 18px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 1rem; z-index: 1;"></i>
+                    <input type="password" name="password" required class="form-control" placeholder="Enter your password to confirm" style="width: 100%; padding: 14px 18px 14px 50px; height: 52px; border: 2px solid var(--border-color); border-radius: 12px; font-size: 1rem; transition: all 0.2s ease; background: rgba(2, 6, 23, 0.4); color: white;" onfocus="this.style.borderColor='#8b5cf6'; this.style.boxShadow='0 0 0 4px rgba(139, 92, 246, 0.1)'" onblur="this.style.borderColor='var(--border-color)'; this.style.boxShadow='none'">
+                </div>
+                <p style="font-size: 0.8rem; color: #9ca3af; margin-top: 0.75rem; display: flex; align-items: center; gap: 8px;">
+                    <i class="fa-solid fa-circle-info"></i>
+                    Password verification required for security purposes
+                </p>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div style="display: flex; gap: 14px;">
+                <button type="button" onclick="closeDeleteModal()" class="btn" style="flex: 1; height: 52px; background: rgba(255, 255, 255, 0.05); color: white; border: 2px solid var(--border-color); font-weight: 700; font-size: 1rem; border-radius: 12px; transition: all 0.2s ease; cursor: pointer;" onmouseover="this.style.background='rgba(255, 255, 255, 0.1)'; this.style.borderColor='var(--primary)'; this.style.transform='translateY(-1px)'" onmouseout="this.style.background='rgba(255, 255, 255, 0.05)'; this.style.borderColor='var(--border-color)'; this.style.transform='translateY(0)'">
+                    <i class="fa-solid fa-xmark"></i> Cancel
+                </button>
+                <button type="submit" class="btn btn-primary" style="flex: 1; height: 52px; background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); border: none; color: white; font-weight: 700; font-size: 1rem; border-radius: 12px; box-shadow: 0 6px 16px rgba(220, 38, 38, 0.35); transition: all 0.2s ease; cursor: pointer;" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 8px 20px rgba(220, 38, 38, 0.45)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 6px 16px rgba(220, 38, 38, 0.35)'">
+                    <i class="fa-solid fa-trash-can"></i> Delete Admin
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- OTP Verification Modal -->
+<div id="otpModal" class="modal-overlay" style="display: none; opacity: 0; transition: opacity 0.3s ease; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(8px); z-index: 10000; align-items: center; justify-content: center;">
+    <div class="modal-content" style="max-width: 450px; width: 90%; background: var(--bg-sidebar); border-radius: 24px; padding: 2.5rem; text-align: center; border: 1px solid var(--border-color); box-shadow: var(--shadow-premium);">
+        <div style="width: 80px; height: 80px; background: rgba(99, 102, 241, 0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem;">
+            <i class="fa-solid fa-shield-halved" style="font-size: 2rem; color: var(--primary);"></i>
+        </div>
+        
+        <h3 style="color: white; font-weight: 800; font-size: 1.5rem; margin-bottom: 0.5rem;">Security Verification</h3>
+        <p style="color: var(--text-light); font-size: 0.85rem; margin-bottom: 2rem; line-height: 1.6; opacity: 0.8;">
+            Waxaad isku dayaysaa in aad wax ka beddesho <strong>Super Star Admin</strong> account. 
+            Fadlan geli koodhka laguugu soo diray email-kaaga.
+        </p>
+
+        <div style="position: relative; margin-bottom: 1.5rem;">
+            <input type="text" id="otpCode" maxlength="6" placeholder="______" style="width: 100%; height: 60px; background: rgba(2, 6, 23, 0.4); border: 2px solid var(--border-color); border-radius: 12px; color: white; text-align: center; font-size: 2rem; font-weight: 800; letter-spacing: 0.5rem; outline: none; transition: border-color 0.3s;" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--border-color)'">
+        </div>
+
+        <button onclick="verifyAdminOTP()" id="verifyBtn" class="btn btn-primary" style="width: 100%; height: 50px; border-radius: 12px; font-weight: 700; margin-bottom: 1rem;">
+            Verify & Continue
+        </button>
+
+        <button onclick="resendAdminOTP()" id="resendBtn" class="btn" style="background: transparent; color: var(--primary); font-size: 0.85rem; font-weight: 600;">
+            Ma helin koodhka? Dib u dir
+        </button>
+        
+        <button onclick="closeOTPModal()" class="btn" style="background: transparent; color: #ef4444; font-size: 0.85rem; font-weight: 600; margin-top: 10px; display: block; width: 100%;">
+            Cancel
+        </button>
+    </div>
+</div>
+
+<style>
+@keyframes pulse {
+    0%, 100% {
+        transform: scale(1);
+        opacity: 0.1;
+    }
+    50% {
+        transform: scale(1.1);
+        opacity: 0.2;
+    }
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: scale(0.9) translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.modal-overlay.show {
+    opacity: 1 !important;
+}
+
+.modal-overlay.show .modal-content {
+    transform: scale(1) !important;
+}
+</style>
+
+<script>
+const SUPER_ADMINS_COUNT = {{ super_admins_count|default:0 }};
+
+function openDeleteModal(id, username, isSuper) {
+    const modal = document.getElementById('deleteModal');
+    const usernameSpan = document.getElementById('deleteUsername');
+    const form = document.getElementById('deleteForm');
+    const deleteBtn = form.querySelector('button[type="submit"]');
+    const passwordInput = form.querySelector('input[name="password"]');
+    const warningText = modal.querySelector('p[style*="color: var(--text-muted)"]');
+    
+    usernameSpan.textContent = username;
+    form.action = "{% url 'admin_member_delete' 0 %}".replace('0', id);
+    
+    // Case 1: ID 1 Protection (Mulkilaha Guud)
+    if (parseInt(id) === 1) {
+        warningText.innerHTML = `<span style="color: #ef4444; font-weight: 800;">mulkilaha guud lama tirtiri karo</span>`;
+        deleteBtn.disabled = true;
+        deleteBtn.style.opacity = '0.5';
+        deleteBtn.style.cursor = 'not-allowed';
+        passwordInput.disabled = true;
+        passwordInput.placeholder = "Deletion blocked for Owner";
+    }
+    // Case 2: Check if it's the last super admin
+    else if (isSuper && SUPER_ADMINS_COUNT <= 1) {
+        warningText.innerHTML = `<span style="color: #ef4444; font-weight: 800;">MA OGGOLA: marka hore kuso dar suberadmin</span>`;
+        deleteBtn.disabled = true;
+        deleteBtn.style.opacity = '0.5';
+        deleteBtn.style.cursor = 'not-allowed';
+        passwordInput.disabled = true;
+        passwordInput.placeholder = "Deletion blocked for last Super Admin";
+    } else {
+        warningText.innerHTML = `Ma hubtaa in aad tirtirto maamulaha`;
+        deleteBtn.disabled = false;
+        deleteBtn.style.opacity = '1';
+        deleteBtn.style.cursor = 'pointer';
+        passwordInput.disabled = false;
+        passwordInput.placeholder = "Enter your password to confirm";
+    }
+    
+    // Show modal with animation
+    modal.style.display = 'flex';
+    setTimeout(() => {
+        modal.classList.add('show');
+    }, 10);
+    
+    // Focus password input if not disabled
+    if (!passwordInput.disabled) {
+        setTimeout(() => {
+            passwordInput.focus();
+        }, 300);
+    }
+}
+
+function closeDeleteModal() {
+    const modal = document.getElementById('deleteModal');
+    modal.classList.remove('show');
+    
+    setTimeout(() => {
+        modal.style.display = 'none';
+        document.getElementById('deleteForm').reset();
+    }, 300);
+}
+
+// Close modal when clicking outside
+document.getElementById('deleteModal').addEventListener('click', function(e) {
+    if (e.target === this) {
+        closeDeleteModal();
+    }
+});
+
+// Close modal with Escape key
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        const modal = document.getElementById('deleteModal');
+        if (modal.style.display === 'flex') {
+            closeDeleteModal();
+        }
+    }
+});
+// Super Admin Edit OTP Logic
+let targetAdminId = null;
+
+function startSuperAdminEdit(id) {
+    targetAdminId = id;
+    showToast('sending', 'Verification code is being sent...', 'info');
+    
+    fetch("{% url 'send_super_admin_otp' %}", {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: `target_id=${id}`
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            openOTPModal();
+            showToast('sent', 'Security code has been sent to your email.', 'success');
+        } else {
+            showToast('error', data.message, 'error');
+        }
+    });
+}
+
+function openOTPModal() {
+    const modal = document.getElementById('otpModal');
+    modal.style.display = 'flex';
+    setTimeout(() => {
+        modal.classList.add('show');
+        document.getElementById('otpCode').focus();
+    }, 10);
+}
+
+function closeOTPModal() {
+    const modal = document.getElementById('otpModal');
+    modal.classList.remove('show');
+    setTimeout(() => {
+        modal.style.display = 'none';
+        document.getElementById('otpCode').value = '';
+    }, 300);
+}
+
+function verifyAdminOTP() {
+    const otp = document.getElementById('otpCode').value;
+    if (otp.length !== 6) {
+        showToast('error', 'Please enter a valid 6-digit code.', 'error');
+        return;
+    }
+
+    const btn = document.getElementById('verifyBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Verifying...';
+
+    fetch("{% url 'verify_super_admin_otp' %}", {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: `otp=${otp}`
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            window.location.href = "{% url 'admin_member_edit' 0 %}".replace('0', targetAdminId);
+        } else {
+            showToast('error', data.message, 'error');
+            btn.disabled = false;
+            btn.innerHTML = 'Verify & Continue';
+        }
+    });
+}
+
+function resendAdminOTP() {
+    if (targetAdminId) {
+        startSuperAdminEdit(targetAdminId);
+    }
+}
+
+// Reuse existing info modal for notifications
+function showToast(id, msg, type) {
+    if (type === 'error') {
+        openModal('<i class="fa-solid fa-circle-exclamation" style="color: #ef4444;"></i> Error', msg);
+    } else if (type === 'success') {
+        // We could use openModal here too, or just console log if it's not critical
+        console.log(`[Success] ${msg}`);
+    } else {
+        console.log(`[${type}] ${msg}`);
+    }
+}
+</script>
+{% endblock %}

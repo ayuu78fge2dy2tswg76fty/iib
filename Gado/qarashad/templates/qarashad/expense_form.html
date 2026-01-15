@@ -1,0 +1,88 @@
+{% extends 'adminapp/base.html' %}
+
+{% block title %}Record Expense | Gado Admin{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 0 auto;">
+    <div style="margin-bottom: 2rem;">
+        <h3 style="font-weight: 800; font-size: 1.25rem;">{{ title }}</h3>
+        <p style="color: var(--text-muted); font-size: 0.85rem;">Record business operational costs for accurate net profit calculation.</p>
+    </div>
+    
+    <form method="POST" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="form-group">
+            <label class="form-label">Expense Title</label>
+            <input type="text" name="title" value="{{ expense.title|default:'' }}" required class="form-control" placeholder="e.g. Monthly Warehouse Rent">
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+            <div class="form-group">
+                <label class="form-label">Vendor / Paid To</label>
+                <input type="text" name="vendor" value="{{ expense.vendor|default:'' }}" class="form-control" placeholder="e.g. Nile Logistics">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Category</label>
+                <select name="category" required class="form-control">
+                    {% for val, label in categories %}
+                    <option value="{{ val }}" {% if expense.category == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+            <div class="form-group">
+                <label class="form-label">Amount ($)</label>
+                <input type="number" step="0.01" name="amount" value="{{ expense.amount|default:'' }}" required class="form-control" placeholder="0.00">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Reference # (Optional)</label>
+                <input type="text" name="reference_no" value="{{ expense.reference_no|default:'' }}" class="form-control" placeholder="INV-2024-001">
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+            <div class="form-group">
+                <label class="form-label">Payment Status</label>
+                <select name="payment_status" required class="form-control">
+                    {% for val, label in statuses %}
+                    <option value="{{ val }}" {% if expense.payment_status == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Payment Method</label>
+                <select name="payment_method" required class="form-control">
+                    {% for val, label in methods %}
+                    <option value="{{ val }}" {% if expense.payment_method == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Receipt Image (Optional)</label>
+            <input type="file" name="receipt" class="form-control" accept="image/*">
+            {% if expense.receipt %}
+            <div style="margin-top: 8px; font-size: 0.75rem; color: var(--text-muted);">Current: <a href="{{ expense.receipt.url }}" target="_blank">View Receipt</a></div>
+            {% endif %}
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Description (Optional)</label>
+            <textarea name="description" class="form-control" placeholder="Additional details...">{{ expense.description|default:'' }}</textarea>
+        </div>
+
+        <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+            <button type="submit" class="btn btn-primary" style="flex: 1; justify-content: center;">
+                <i class="fa-solid fa-floppy-disk"></i> Save Expense
+            </button>
+            <a href="{% url 'expense_list' %}" class="btn" style="background: var(--bg-body); color: var(--text-muted); flex: 1; justify-content: center;">
+                Cancel
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}

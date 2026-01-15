@@ -1,0 +1,1336 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="so">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Gado Store{% endblock %}</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/main.css' %}">
+    <link rel="icon" type="image/png" href="{% static 'images/logo.png' %}">
+    
+    <style>
+
+        :root {
+            /* Variables already defined in main.css, but we can override or add specific ones here if needed */
+            --bg-dark: #020617;
+            --white: #ffffff;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        html {
+            overflow-x: hidden;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            background-image: 
+                radial-gradient(circle at 0% 0%, rgba(99, 102, 241, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 100% 100%, rgba(139, 92, 246, 0.1) 0%, transparent 50%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            width: 100%;
+            color: var(--text-main);
+            padding-top: 80px; /* Space for fixed header */
+        }
+
+        /* Premium Header */
+        .premium-header {
+            background: rgba(2, 6, 23, 0.8);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 1rem 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 1000;
+            border-bottom: 1px solid var(--border);
+            transition: var(--transition);
+        }
+
+        .premium-header.scrolled {
+            padding: 0.75rem 5%;
+            background: rgba(2, 6, 23, 0.95);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+        }
+
+        .logo {
+            font-size: 1.75rem;
+            font-weight: 800;
+            color: var(--white);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: var(--transition);
+        }
+
+        .logo:hover {
+            transform: translateY(-2px);
+        }
+
+        .logo i {
+            background: linear-gradient(135deg, var(--primary), #818cf8);
+            padding: 10px;
+            border-radius: 12px;
+            font-size: 1.5rem;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: white;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo img {
+            height: 50px;
+            width: auto;
+            border-radius: 8px;
+            transition: var(--transition);
+        }
+
+        @media (max-width: 768px) {
+            .logo img {
+                height: 40px;
+            }
+        }
+
+        .logo span {
+            background: linear-gradient(135deg, var(--primary), #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2.5rem;
+            list-style: none;
+            align-items: center;
+        }
+
+        .nav-links a {
+            color: #94a3b8;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: var(--transition);
+            position: relative;
+            padding: 8px 0;
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--primary), #818cf8);
+            transition: var(--transition);
+        }
+
+        .nav-links a:hover::after,
+        .nav-links a.active::after {
+            width: 100%;
+        }
+
+        .nav-links a:hover,
+        .nav-links a.active {
+            color: var(--white);
+        }
+
+        .user-menu {
+            position: relative;
+        }
+
+        .avatar-btn {
+            background: linear-gradient(135deg, rgba(79, 70, 229, 0.2), rgba(129, 140, 248, 0.2));
+            color: var(--white);
+            border: 2px solid rgba(79, 70, 229, 0.3);
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            transition: var(--transition);
+        }
+
+        .avatar-btn:hover {
+            background: linear-gradient(135deg, var(--primary), #818cf8);
+            transform: scale(1.1);
+            box-shadow: 0 8px 20px rgba(79, 70, 229, 0.4);
+        }
+
+        .dropdown-menu {
+            position: absolute;
+            top: 70px;
+            right: 0;
+            background: #0f172a;
+            width: 240px;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-premium);
+            padding: 0.75rem;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: var(--transition);
+            backdrop-filter: blur(12px);
+        }
+
+        .dropdown-menu.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 18px;
+            color: var(--text-main);
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .dropdown-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--primary);
+            transform: translateX(5px);
+        }
+
+        .dropdown-item i {
+            width: 20px;
+            text-align: center;
+        }
+
+        /* Mobile Menu Toggle */
+        .mobile-menu-btn {
+            display: none;
+            background: transparent;
+            border: none;
+            color: var(--white);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        @media (max-width: 768px) {
+            .nav-links {
+                position: fixed;
+                top: 0;
+                right: -100%;
+                flex-direction: column;
+                background: #020617;
+                width: 100%;
+                height: 100vh;
+                padding: 6rem 2rem 2rem;
+                gap: 2rem;
+                transition: 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+                z-index: 999;
+                justify-content: flex-start;
+                align-items: center;
+            }
+
+            .nav-links.active {
+                right: 0;
+            }
+
+            .mobile-menu-btn {
+                display: block;
+                z-index: 1001;
+            }
+        }
+
+        /* Premium Footer */
+        .premium-footer {
+            background: #020617;
+            color: white;
+            padding: 6rem 5% 3rem;
+            margin-top: 6rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1.5fr;
+            gap: 3rem;
+            margin-bottom: 3rem;
+        }
+
+        .footer-section h3 {
+            font-size: 1.25rem;
+            font-weight: 800;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(135deg, var(--primary), #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .footer-about p {
+            color: #94a3b8;
+            line-height: 1.8;
+            margin-bottom: 1.5rem;
+            font-size: 0.95rem;
+        }
+
+        .footer-logo {
+            font-size: 1.75rem;
+            font-weight: 800;
+            color: white;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .footer-logo i {
+            background: linear-gradient(135deg, var(--primary), #818cf8);
+            padding: 8px;
+            border-radius: 10px;
+            font-size: 1.5rem;
+        }
+
+        .footer-logo span {
+            background: linear-gradient(135deg, var(--primary), #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .footer-links {
+            list-style: none;
+        }
+
+        .footer-links li {
+            margin-bottom: 0.75rem;
+        }
+
+        .footer-links a {
+            color: #94a3b8;
+            text-decoration: none;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.95rem;
+        }
+
+        .footer-links a:hover {
+            color: white;
+            transform: translateX(5px);
+        }
+
+        .footer-links a i {
+            font-size: 0.8rem;
+            color: var(--primary);
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: start;
+            gap: 12px;
+            margin-bottom: 1.25rem;
+            color: #94a3b8;
+            font-size: 0.95rem;
+        }
+
+        .contact-item i {
+            width: 40px;
+            height: 40px;
+            background: rgba(79, 70, 229, 0.2);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+            flex-shrink: 0;
+        }
+
+        .social-links-footer {
+            display: flex;
+            gap: 12px;
+            margin-top: 1.5rem;
+        }
+
+        .social-link-footer {
+            width: 45px;
+            height: 45px;
+            background: rgba(79, 70, 229, 0.2);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+            font-size: 1.1rem;
+            transition: var(--transition);
+            text-decoration: none;
+        }
+
+        .social-link-footer:hover {
+            background: linear-gradient(135deg, var(--primary), #818cf8);
+            color: white;
+            transform: translateY(-5px);
+        }
+
+        .footer-bottom {
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding-top: 2rem;
+            text-align: center;
+            color: #64748b;
+            font-size: 0.9rem;
+        }
+
+        .footer-bottom p {
+            margin: 0;
+        }
+
+        .footer-bottom a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .footer-bottom a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 968px) {
+            .footer-content {
+                grid-template-columns: 1fr 1fr;
+                gap: 2rem;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .footer-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* --- Login Modal Overlay --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            display: flex;
+            align-items: flex-start; /* allows scrolling if tall */
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: var(--transition);
+            overflow-y: auto; /* Enable scrolling */
+            padding: 2rem 1rem; /* Spacing */
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* --- Auth Card --- */
+        .auth-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            padding: 2.5rem;
+            border-radius: 24px;
+            width: 100%;
+            max-width: 420px;
+            position: relative;
+            transform: scale(0.9);
+            transition: var(--transition);
+            margin: auto; /* Vertically center if short, scroll if tall */
+            box-shadow: var(--shadow-premium);
+        }
+
+/* ... existing styles ... */
+
+        .modal-overlay.active .auth-card {
+            transform: scale(1);
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: transparent;
+            border: none;
+            font-size: 1.5rem;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+
+        .auth-logo {
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, var(--primary), #818cf8);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            margin: 0 auto 1.5rem;
+        }
+
+        .auth-title {
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--text-main);
+            margin-bottom: 0.5rem;
+        }
+
+        .auth-subtitle {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-bottom: 2rem;
+        }
+
+        /* Inputs & Buttons */
+        .input-group { margin-bottom: 1.25rem; }
+        
+        .input-group label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: var(--text-main);
+        }
+
+        .input-wrapper { position: relative; }
+        
+        .input-wrapper i {
+            position: absolute;
+            left: 1.25rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+        }
+
+        .auth-input {
+            width: 100%;
+            padding: 0.9rem 1rem 0.9rem 3rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: rgba(15, 23, 42, 0.6);
+            color: white;
+            font-size: 0.95rem;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        .auth-input:focus {
+            border-color: var(--primary);
+            background: rgba(15, 23, 42, 0.9);
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+        }
+
+        .btn-auth {
+            width: 100%;
+            padding: 1rem;
+            border: none;
+            border-radius: 12px;
+            background: var(--primary);
+            color: white;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 1rem;
+            margin-top: 1rem;
+            transition: var(--transition);
+        }
+
+        .btn-auth:hover {
+            background: var(--primary-hover);
+            transform: translateY(-2px);
+        }
+        
+        .btn-admin { background: #0f172a; }
+        .btn-admin:hover { background: #1e293b; }
+
+        /* Form Visibility Toggle with Smooth Transitions */
+        .form-container { 
+            display: none; 
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.4s ease, transform 0.4s ease; 
+        }
+        
+        .form-container.active { 
+            display: block; 
+            animation: formSlideIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes formSlideIn {
+            from { opacity: 0; transform: translateY(20px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .auth-card {
+            background: rgba(15, 23, 42, 0.7); /* Darker glass */
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+        
+        /* Loading/Processing State for Buttons */
+        .btn-auth:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            background: #4b5563; 
+        }
+        
+        .input-group label {
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        {% block extra_styles %}{% endblock %}
+    </style>
+</head>
+<body>
+    <!-- Premium Header -->
+    <header class="premium-header">
+        <a href="{% url 'user_login' %}" class="logo">
+            <img src="{% static 'images/logo.png' %}" alt="Gado Logo">
+        </a>
+
+        <button class="mobile-menu-btn" onclick="toggleMobileMenu()">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <ul class="nav-links" id="navLinks">
+            <li><a href="{% url 'user_login' %}" class="{% if request.resolver_match.url_name == 'user_login' %}active{% endif %}">Home</a></li>
+            <li><a href="{% url 'about' %}" class="{% if request.resolver_match.url_name == 'about' %}active{% endif %}">About</a></li>
+            <li><a href="{% url 'contact' %}" class="{% if request.resolver_match.url_name == 'contact' %}active{% endif %}">Contact</a></li>
+            <li><a href="{% url 'products' %}" class="{% if request.resolver_match.url_name == 'products' %}active{% endif %}">products</a></li>
+        </ul>
+
+        <div class="user-menu">
+            <button class="avatar-btn" onclick="toggleDropdown()">
+                <i class="fa-regular fa-user"></i>
+            </button>
+            <div class="dropdown-menu" id="dropdown">
+                <div class="dropdown-item" onclick="openModal('user')">
+                    <i class="fa-solid fa-user-check"></i> Login User
+                </div>
+                <div class="dropdown-item" onclick="openModal('admin')">
+                    <i class="fa-solid fa-shield-halved"></i> Login Admin
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    {% block content %}{% endblock %}
+
+    <!-- Premium Footer -->
+    <footer class="premium-footer">
+        <div class="footer-content">
+            <!-- About Section -->
+            <div class="footer-section footer-about">
+                <div class="footer-logo">
+                    <img src="{% static 'images/logo.png' %}" alt="Gado Logo" style="height: 50px; width: auto; border-radius: 8px;">
+                </div>
+                <p>Gado Store waa goobta ugu casrisan ee aad ka heli karto adeegyada ganacsiga online-ka ah. Waxaan ku siinaa adeeg heer sare ah oo aad ku kalsoon tahay.</p>
+                <div class="social-links-footer">
+                    <a href="#" class="social-link-footer" title="Facebook">
+                        <i class="fa-brands fa-facebook-f"></i>
+                    </a>
+                    <a href="#" class="social-link-footer" title="Twitter">
+                        <i class="fa-brands fa-twitter"></i>
+                    </a>
+                    <a href="#" class="social-link-footer" title="Instagram">
+                        <i class="fa-brands fa-instagram"></i>
+                    </a>
+                    <a href="#" class="social-link-footer" title="WhatsApp">
+                        <i class="fa-brands fa-whatsapp"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Quick Links -->
+            <div class="footer-section">
+                <h3>Xiriiriyeyaal Degdeg ah</h3>
+                <ul class="footer-links">
+                    <li><a href="{% url 'user_login' %}"><i class="fa-solid fa-angle-right"></i> home</a></li>
+                    <li><a href="{% url 'about' %}"><i class="fa-solid fa-angle-right"></i> About</a></li>
+                    <li><a href="{% url 'contact' %}"><i class="fa-solid fa-angle-right"></i> Contact</a></li>
+             
+                </ul>
+            </div>
+
+            <!-- Support -->
+            <div class="footer-section">
+                <h3>Taageero</h3>
+                <ul class="footer-links">
+                    <li><a href="#"><i class="fa-solid fa-angle-right"></i> Su'aalaha Inta Badan</a></li>
+                    <li><a href="#"><i class="fa-solid fa-angle-right"></i> Privacy Policy</a></li>
+                    <li><a href="{% url 'contact' %}"><i class="fa-solid fa-angle-right"></i> Contect</a></li>
+                </ul>
+            </div>
+
+            <!-- Contact Info -->
+            <div class="footer-section">
+                <h3>Xiriirka</h3>
+                <div class="contact-item">
+                    <i class="fa-solid fa-location-dot"></i>
+                    <div>
+                        <strong>Cinwaanka:</strong><br>
+                        galkacyo<br>
+                        Puntiland, Soomaaliya
+                    </div>
+                </div>
+                <div class="contact-item">
+                    <i class="fa-solid fa-phone"></i>
+                    <div>
+                        <strong>Telefoonka:</strong><br>
+                        +252 907525744
+                    </div>
+                </div>
+                <div class="contact-item">
+                    <i class="fa-solid fa-envelope"></i>
+                    <div>
+                        <strong>Email:</strong><br>
+                        ayubsicid@mail.com
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer-bottom">
+            <p>&copy; 2026 <a href="{% url 'user_login' %}">Gado Store</a>. Dhammaan xuquuqda way dhawran yihiin. | Designed with <i class="fa-solid fa-heart" style="color: #ef4444;"></i> by Gado Team</p>
+        </div>
+    </footer>
+
+    <!-- Product View Modal -->
+    <div class="modal-overlay" id="productModal" style="display: none;">
+        <div class="auth-card" style="max-width: 600px;">
+            <button class="close-modal" onclick="closeProductModal()">&times;</button>
+            <div id="productImageWrapper" style="width: 100%; height: 300px; border-radius: 16px; margin-bottom: 1.5rem; overflow: hidden; background: rgba(15, 23, 42, 0.5); display: flex; align-items: center; justify-content: center;">
+                <img id="productImage" src="" style="width: 100%; height: 100%; object-fit: cover; display: none;">
+                <i id="productIcon" class="fa-solid fa-image" style="font-size: 5rem; color: rgba(255, 255, 255, 0.1); display: none;"></i>
+            </div>
+            <h2 id="productTitle" style="font-size: 1.75rem; font-weight: 800; margin-bottom: 0.5rem;"></h2>
+
+            <p id="productPrice" style="font-size: 2rem; font-weight: 800; color: #4f46e5; margin-bottom: 1rem;"></p>
+            <p id="productDescription" style="color: #64748b; line-height: 1.6; margin-bottom: 1.5rem;"></p>
+            <button onclick="showLoginPrompt(); closeProductModal();" class="btn-auth" style="width: 100%; background: linear-gradient(135deg, #4f46e5, #7c3aed);">
+                <i class="fa-solid fa-cart-shopping"></i> Order Now
+            </button>
+        </div>
+    </div>
+
+    <!-- Login Prompt Modal -->
+    <div class="modal-overlay" id="loginPromptModal" style="display: none;">
+        <div class="auth-card" style="max-width: 400px; text-align: center;">
+            <button class="close-modal" onclick="closeLoginPrompt()">&times;</button>
+            <div style="width: 80px; height: 80px; background: linear-gradient(135deg, #fef3c7, #fde68a); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem; font-size: 2.5rem; color: #f59e0b;">
+                <i class="fa-solid fa-lock"></i>
+            </div>
+            <h2 style="font-size: 1.5rem; font-weight: 800; margin-bottom: 1rem;">Login Required</h2>
+            <p style="color: #64748b; margin-bottom: 2rem;">Si aad u dalbasho alaabtan, gal akoonkaaga ama akon samayso</p>
+            <div style="display: flex; gap: 12px;">
+                <button onclick="openModal('user'); closeLoginPrompt();" class="btn-auth" style="flex: 1; background: var(--gradient-primary);">
+                    Login
+                </button>
+                <button onclick="openModal('register'); closeLoginPrompt();" class="btn-auth" style="flex: 1; background: transparent; color: white; border: 2px solid var(--primary);">
+                    Register
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Login Modal -->
+    <div class="modal-overlay" id="loginModal">
+        <div class="auth-card">
+            <button class="close-modal" onclick="closeModal()">&times;</button>
+            
+            <div class="auth-logo">
+                <i class="fa-solid fa-bolt-lightning"></i>
+            </div>
+            
+            {% if messages %}
+                {% for message in messages %}
+                <div style="background: {% if message.tags == 'error' %}#fee2e2{% else %}#ecfdf5{% endif %}; color: {% if message.tags == 'error' %}#dc2626{% else %}#059669{% endif %}; padding: 12px; border-radius: 10px; margin-bottom: 1.5rem; text-align: center; font-size: 0.9rem; font-weight: 600; border: 1px solid {% if message.tags == 'error' %}#fecaca{% else %}#d1fae5{% endif %};">
+                    {{ message }}
+                </div>
+                {% endfor %}
+            {% endif %}
+
+            {% if error %}
+            <div style="background: #fee2e2; color: #dc2626; padding: 12px; border-radius: 10px; margin-bottom: 1.5rem; text-align: center; font-size: 0.9rem; font-weight: 600; border: 1px solid #fecaca;">
+                <i class="fa-solid fa-circle-exclamation" style="margin-right: 5px;"></i>
+                {{ error }}
+                {% if whatsapp_contact %}
+                <div style="margin-top: 10px;">
+                    <a href="https://wa.me/{{ whatsapp_contact }}" target="_blank" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; background: #25D366; color: white; text-decoration: none; border-radius: 8px; font-weight: 700; transition: all 0.3s ease;">
+                        <i class="fa-brands fa-whatsapp" style="font-size: 1.2rem;"></i>
+                        <span>{{ whatsapp_contact }}</span>
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+            <script>
+                // Auto-open modal if there's an error and switch to the correct form
+                document.addEventListener('DOMContentLoaded', () => {
+                    const modal = document.getElementById('loginModal');
+                    const errorForm = "{{ error_form|default:'user' }}";
+                    modal.classList.add('active');
+                    openModal(errorForm);
+                });
+            </script>
+            {% endif %}
+
+            <div id="userForm" class="form-container">
+                <h2 class="auth-title">User Login</h2>
+                <p class="auth-subtitle">Geli xogtaada macmiilnimo</p>
+                
+                <form method="POST" action="{% url 'user_login' %}" autocomplete="off">
+                    {% csrf_token %}
+                    <input type="hidden" name="login_type" value="user">
+                    <div class="input-group">
+                        <label>Username</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-user-tag"></i>
+                            <input type="text" name="username" class="auth-input" placeholder="Magacaaga macmiil" required autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>Password</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-lock"></i>
+                            <input type="password" name="password" class="auth-input" placeholder="Password kaaga" required autocomplete="new-password">
+                        </div>
+                        <div style="text-align: right; margin-top: 5px;">
+                            <a href="#" onclick="switchForm('forgot'); return false;" style="color: var(--primary); font-size: 0.8rem; text-decoration: none;">Forgot Password?</a>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-auth">Login Now</button>
+                    <p style="text-align: center; margin-top: 1rem; font-size: 0.9rem; color: var(--text-muted);">
+                        Don't have an account? <a href="#" onclick="openModal('register'); return false;" style="color: var(--primary);">Register</a>
+                    </p>
+                </form>
+            </div>
+
+            <!-- Forgot Password Form -->
+            <div id="forgotForm" class="form-container">
+                <h2 class="auth-title">Forgot Password</h2>
+                <p class="auth-subtitle">Enter your email or phone to receive an OTP</p>
+                
+                <form id="sendOtpForm" onsubmit="handleSendOtp(event)" autocomplete="off">
+                    <div class="input-group">
+                        <label>Email or Phone</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-envelope"></i>
+                            <input type="text" id="forgotEmail" class="auth-input" placeholder="Email or Phone Number" required autocomplete="off">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-auth">Send OTP</button>
+                    <p style="text-align: center; margin-top: 1rem; font-size: 0.9rem; color: var(--text-muted);">
+                        <a href="#" onclick="switchForm('user'); return false;" style="color: var(--text-muted);">Back to Login</a>
+                    </p>
+                </form>
+            </div>
+
+            <!-- Verify OTP & Reset Password Form -->
+            <div id="otpForm" class="form-container">
+                <h2 class="auth-title">Reset Password</h2>
+                <p class="auth-subtitle">Enter OTP sent to your email</p>
+                
+                <form id="resetPassForm" onsubmit="handleResetUnknown(event)" autocomplete="off">
+                    <input type="hidden" id="resetEmail">
+                    
+                    <div class="input-group">
+                        <label>OTP Code</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-key"></i>
+                            <input type="text" id="otpCode" class="auth-input" placeholder="Enter 6-digit OTP" required maxlength="6" autocomplete="one-time-code">
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label>New Password</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-lock"></i>
+                            <input type="password" id="newPassword" class="auth-input" placeholder="Enter new password" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-auth">Reset Password</button>
+                    <p style="text-align: center; margin-top: 1rem; font-size: 0.9rem; color: var(--text-muted);">
+                        <a href="#" onclick="switchForm('forgot'); return false;" style="color: var(--text-muted);">Resend OTP</a>
+                    </p>
+                </form>
+            </div>
+
+
+
+
+            <div id="registerForm" class="form-container">
+                <h2 class="auth-title">Register</h2>
+                <p class="auth-subtitle">Samayso account cusub</p>
+                
+                <form action="{% url 'user_register' %}" method="POST" autocomplete="off">
+                    {% csrf_token %}
+                    <div class="input-group">
+                        <label>Name</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-user"></i>
+                            <input type="text" name="name" class="auth-input" placeholder="Magacaaga oo buuxa" required>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>Username</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-at"></i>
+                            <input type="text" name="username" class="auth-input" placeholder="Dooro username" required>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>Email</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-envelope"></i>
+                            <input type="email" name="email" class="auth-input" placeholder="Email-kaaga" required>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>Phone Number</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-phone"></i>
+                            <input type="tel" name="phone" class="auth-input" placeholder="Lambarkaaga (e.g. 61xxxxxxx)" required>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>Password</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-lock"></i>
+                            <input type="password" name="password" class="auth-input" placeholder="Dooro password adag" required>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>Gender</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-venus-mars"></i>
+                            <select name="gender" class="auth-input" required>
+                                <option value="" disabled selected>Dooro Jinsigaaga</option>
+                                <option value="Male">Lab</option>
+                                <option value="Female">Dhedig</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-auth">Diiwaan Geli</button>
+                </form>
+                <div style="text-align: center; margin-top: 1.5rem; font-size: 0.9rem; color: #64748b;">
+                    Hadaad account leedahay? <a href="#" onclick="switchForm('login'); return false;" style="color: #4f46e5; font-weight: 600;">Gal halkan</a>
+                </div>
+            </div>
+
+            <div id="adminForm" class="form-container">
+                <h2 class="auth-title">Admin Login</h2>
+                <p class="auth-subtitle">Geli xogta maamulnimo</p>
+
+                <form method="POST" action="{% url 'user_login' %}" autocomplete="off">
+                    {% csrf_token %}
+                    <input type="hidden" name="login_type" value="admin">
+                    <div class="input-group">
+                        <label>Admin Username</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-user-shield"></i>
+                            <input type="text" name="username" class="auth-input" placeholder="Magaca Admin-ka" required autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>Password</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-key"></i>
+                            <input type="password" name="password" class="auth-input" placeholder="Furaha Admin-ka" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-auth btn-admin">Gal Admin ahaan</button>
+                </form>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Forgot Password Modal -->
+    <div class="modal-overlay" id="forgotPasswordModal">
+        <div class="auth-card" style="max-width: 450px;">
+            <button class="close-modal" onclick="closeForgotPasswordModal()">&times;</button>
+            
+            <div class="auth-logo" style="background: linear-gradient(135deg, #f59e0b, #f97316);">
+                <i class="fa-solid fa-key"></i>
+            </div>
+            
+            <h2 class="auth-title">Forgot Password?</h2>
+            <p class="auth-subtitle">Geli email-kaaga si aad u hesho password-kaaga</p>
+            
+            <div class="input-group">
+                <label>Email Address</label>
+                <div class="input-wrapper">
+                    <i class="fa-solid fa-envelope"></i>
+                    <input type="email" id="forgotEmailInput" class="auth-input" placeholder="Geli email-kaaga" required>
+                </div>
+            </div>
+
+            <button onclick="handleForgotPassword()" class="btn-auth" style="background: linear-gradient(135deg, #f59e0b, #f97316);">
+                <i class="fa-solid fa-search"></i> Raadi Password
+            </button>
+
+            <div id="forgotResult" style="margin-top: 1.5rem; display: none;"></div>
+
+            <div style="text-align: center; margin-top: 1.5rem; font-size: 0.9rem; color: #64748b;">
+                <a href="#" onclick="closeForgotPasswordModal(); openModal('user'); return false;" style="color: #4f46e5; font-weight: 600;">
+                    <i class="fa-solid fa-arrow-left"></i> Ku noqo Login
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleDropdown() {
+            const dropdown = document.getElementById('dropdown');
+            dropdown.classList.toggle('show');
+        }
+
+        function toggleMobileMenu() {
+            const navLinks = document.getElementById('navLinks');
+            navLinks.classList.toggle('active');
+        }
+
+        function toggleDropdown() {
+            const dropdown = document.getElementById('dropdown');
+            dropdown.classList.toggle('show');
+        }
+
+        function viewProduct(btn) {
+            const modal = document.getElementById('productModal');
+            const img = document.getElementById('productImage');
+            const icon = document.getElementById('productIcon');
+            const title = document.getElementById('productTitle');
+            const price = document.getElementById('productPrice');
+            const desc = document.getElementById('productDescription');
+
+            if (btn.dataset.image === 'DEFAULT_ICON' || !btn.dataset.image) {
+                img.style.display = 'none';
+                icon.style.display = 'block';
+            } else {
+                img.src = btn.dataset.image;
+                img.style.display = 'block';
+                icon.style.display = 'none';
+            }
+            
+            title.textContent = btn.dataset.title;
+
+            price.textContent = '$' + btn.dataset.price;
+            desc.textContent = btn.dataset.desc || 'No description available.';
+
+            modal.style.display = 'flex';
+            setTimeout(() => {
+                modal.classList.add('active');
+            }, 10);
+        }
+
+        function closeProductModal() {
+            const modal = document.getElementById('productModal');
+            modal.classList.remove('active');
+            setTimeout(() => {
+                modal.style.display = 'none';
+            }, 300);
+        }
+
+        function showLoginPrompt() {
+            const modal = document.getElementById('loginPromptModal');
+            modal.style.display = 'flex';
+            setTimeout(() => {
+                modal.classList.add('active');
+            }, 10);
+        }
+
+        function closeLoginPrompt() {
+            const modal = document.getElementById('loginPromptModal');
+            modal.classList.remove('active');
+            setTimeout(() => {
+                modal.style.display = 'none';
+            }, 300);
+        }
+
+        function openModal(type) {
+            const modal = document.getElementById('loginModal');
+            
+            // Reset all forms
+            document.querySelectorAll('.form-container').forEach(f => f.classList.remove('active'));
+
+            // Show Modal
+            modal.classList.add('active');
+
+            // Set active form
+            if (type === 'user') {
+                document.getElementById('userForm').classList.add('active');
+            } else if (type === 'admin') {
+                document.getElementById('adminForm').classList.add('active');
+            } else if (type === 'register') {
+                document.getElementById('registerForm').classList.add('active');
+            }
+        }
+
+        function switchForm(formId) {
+            document.querySelectorAll('.form-container').forEach(f => f.classList.remove('active'));
+            if(formId === 'user') document.getElementById('userForm').classList.add('active');
+            if(formId === 'forgot') document.getElementById('forgotForm').classList.add('active');
+            if(formId === 'otp') document.getElementById('otpForm').classList.add('active');
+            if(formId === 'register') document.getElementById('registerForm').classList.add('active');
+            if(formId === 'admin') document.getElementById('adminForm').classList.add('active');
+        }
+
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                     if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        async function handleSendOtp(e) {
+            e.preventDefault();
+            const email = document.getElementById('forgotEmail').value;
+            const btn = e.target.querySelector('button');
+            const originalText = btn.innerText;
+            
+            btn.innerText = 'Sending...';
+            btn.disabled = true;
+
+            try {
+                const response = await fetch("{% url 'forgot_password' %}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: `email=${encodeURIComponent(email)}`
+                });
+                const data = await response.json();
+                
+                if(data.status === 'success') {
+                    document.getElementById('resetEmail').value = email;
+                    switchForm('otp');
+                    showToast(data.message, 'success'); 
+                } else {
+                    showToast(data.message, 'error');
+                }
+            } catch(err) {
+                showToast('Khalad ayaa dhacay. Fadlan isku day markale.', 'error');
+            } finally {
+                btn.innerText = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        async function handleResetUnknown(e) {
+                    e.preventDefault();
+                    const email = document.getElementById('resetEmail').value;
+                    const otp = document.getElementById('otpCode').value;
+                    const newPass = document.getElementById('newPassword').value;
+                    
+                    const btn = e.target.querySelector('button');
+                    const originalText = btn.innerText;
+                    btn.innerText = 'Processing...';
+                    
+                    try {
+                        const response = await fetch("{% url 'reset_password' %}", {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/x-www-form-urlencoded',
+                                'X-CSRFToken': getCookie('csrftoken')
+                            },
+                            body: `email=${encodeURIComponent(email)}&otp=${encodeURIComponent(otp)}&new_password=${encodeURIComponent(newPass)}`
+                        });
+                        const data = await response.json();
+                        
+                        if(data.status === 'success') {
+                            showToast('Password reset successfully! Please login with new password.', 'success');
+                            switchForm('user');
+                        } else {
+                            showToast(data.message, 'error');
+                        }
+                    } catch(err) {
+                        showToast('Error resetting password.', 'error');
+                    } finally {
+                        btn.innerText = originalText;
+                    }
+                }
+
+        function closeModal() {
+            const modal = document.getElementById('loginModal');
+            modal.classList.remove('active');
+        }
+
+
+
+        // Header Scroll Effect
+        window.addEventListener('scroll', function() {
+            const header = document.querySelector('.premium-header');
+            if (window.scrollY > 50) {
+                header.classList.add('scrolled');
+            } else {
+                header.classList.remove('scrolled');
+            }
+        });
+
+        // Auto-open register if needed
+        {% if show_register %}
+        document.addEventListener('DOMContentLoaded', () => {
+            openModal('register');
+        });
+        {% endif %}
+
+        // Close dropdown and modals when clicking outside
+        window.onclick = function(event) {
+            // Dropdown
+            if (!event.target.matches('.avatar-btn') && !event.target.matches('.avatar-btn i')) {
+                var dropdowns = document.getElementsByClassName("dropdown-menu");
+                for (var i = 0; i < dropdowns.length; i++) {
+                    var openDropdown = dropdowns[i];
+                    if (openDropdown.classList.contains('show')) {
+                        openDropdown.classList.remove('show');
+                    }
+                }
+            }
+
+            // Modals - Close when clicking the overlay (background)
+            if (event.target.classList.contains('modal-overlay')) {
+                if (event.target.id === 'productModal') closeProductModal();
+                else if (event.target.id === 'loginPromptModal') closeLoginPrompt();
+                else if (event.target.id === 'loginModal') closeModal();
+                else if (event.target.id === 'forgotPasswordModal') closeForgotPasswordModal();
+            }
+        }
+
+        {% block extra_scripts %}{% endblock %}
+    </script>
+    <!-- Toast Notification Container -->
+    <div id="toast-container" style="position: fixed; top: 20px; right: 20px; z-index: 2147483647; display: flex; flex-direction: column; gap: 10px; pointer-events: none;"></div>
+    
+    <style>
+        .toast-notification {
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 1rem 1.25rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -2px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 320px;
+            transform: translateX(120%);
+            transition: transform 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            font-size: 0.95rem;
+            font-weight: 500;
+            pointer-events: auto; /* Allow clicking toast if needed */
+        }
+
+        .toast-notification.show {
+            transform: translateX(0);
+        }
+
+        .toast-notification.success { border-left: 4px solid #10b981; background: linear-gradient(to right, rgba(16, 185, 129, 0.15), rgba(15, 23, 42, 0.95)); }
+        .toast-notification.success i { color: #10b981; font-size: 1.2rem; }
+
+        .toast-notification.error { border-left: 4px solid #ef4444; background: linear-gradient(to right, rgba(239, 68, 68, 0.15), rgba(15, 23, 42, 0.95)); }
+        .toast-notification.error i { color: #ef4444; font-size: 1.2rem; }
+    </style>
+
+    <script>
+        function showToast(message, type = 'info') {
+            let container = document.getElementById('toast-container');
+            if (!container) {
+                console.error("Toast container missing!");
+                // Fallback attempt to create it
+                container = document.createElement('div');
+                container.id = 'toast-container';
+                container.style.cssText = "position: fixed; top: 20px; right: 20px; z-index: 2147483647; display: flex; flex-direction: column; gap: 10px; pointer-events: none;";
+                document.body.appendChild(container);
+            }
+            
+            const toast = document.createElement('div');
+            toast.className = `toast-notification ${type}`;
+            
+            let icon = 'fa-circle-info';
+            if (type === 'success') icon = 'fa-circle-check';
+            if (type === 'error') icon = 'fa-circle-xmark';
+            
+            toast.innerHTML = `
+                <i class="fa-solid ${icon}"></i>
+                <span>${message}</span>
+            `;
+            
+            container.appendChild(toast);
+            
+            // Trigger animation
+            requestAnimationFrame(() => {
+                toast.classList.add('show');
+            });
+            
+            // Remove after 4 seconds
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => {
+                    toast.remove();
+                }, 400);
+            }, 4000);
+        }
+    </script>
+</body>
+</html>

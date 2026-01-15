@@ -1,0 +1,93 @@
+{% extends 'adminapp/base.html' %}
+
+{% block title %}Operational Expenses | Gado Admin{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+        <h3 style="font-weight: 800; font-size: 1.25rem;">Expense Registry</h3>
+        
+        <form style="display: flex; gap: 8px; flex-grow: 1; max-width: 400px;">
+            <div style="position: relative; flex-grow: 1;">
+                <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--text-light); font-size: 0.9rem;"></i>
+                <input type="text" name="q" placeholder="Search Expenses..." value="{{ request.GET.q|default:'' }}" class="form-control" style="padding-left: 44px; background: var(--bg-body);">
+            </div>
+            <button type="submit" class="btn btn-primary">Search</button>
+        </form>
+
+        <div style="display: flex; gap: 10px;">
+            <a href="{% url 'export_expenses_excel' %}" class="btn" style="background: #10b981; color: #fff; display: flex; align-items: center; gap: 6px;">
+                <i class="fa-solid fa-file-excel"></i> Export to Excel
+            </a>
+            <a href="{% url 'expense_add' %}" class="btn btn-primary">
+                <i class="fa-solid fa-plus"></i> Record New Expense
+            </a>
+        </div>
+    </div>
+
+    <div class="data-table-wrapper">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Reference #</th>
+                    <th>Expenese & Vendor</th>
+                    <th>Category</th>
+                    <th>Status</th>
+                    <th style="text-align: right;">Amount</th>
+                    <th style="text-align: center;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for expense in expenses %}
+                <tr>
+                    <td>
+                        <span style="font-weight: 700; color: var(--text-muted); font-size: 0.8rem;">{{ expense.date|date:"M d, Y" }}</span>
+                    </td>
+                    <td>
+                        <code style="background: rgba(255,255,255,0.05); padding: 2px 6px; border-radius: 4px; font-size: 0.75rem;">{{ expense.reference_no|default:"---" }}</code>
+                    </td>
+                    <td>
+                        <div style="font-weight: 800; color: var(--text-main);">{{ expense.title }}</div>
+                        <div style="font-size: 0.7rem; color: var(--primary); font-weight: 700; text-transform: uppercase;">{{ expense.vendor|default:"Direct Payment" }}</div>
+                    </td>
+                    <td>
+                        <span class="badge" style="background: rgba(99, 102, 241, 0.1); color: #818cf8; font-size: 0.7rem;">
+                            {{ expense.get_category_display }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if expense.payment_status == 'paid' %}
+                            <span class="badge" style="background: rgba(16, 185, 129, 0.1); color: #10b981;">PAID</span>
+                        {% elif expense.payment_status == 'pending' %}
+                            <span class="badge" style="background: rgba(245, 158, 11, 0.1); color: #f59e0b;">PENDING</span>
+                        {% else %}
+                            <span class="badge" style="background: rgba(239, 68, 68, 0.1); color: #ef4444;">{{ expense.get_payment_status_display|upper }}</span>
+                        {% endif %}
+                    </td>
+                    <td style="text-align: right; font-weight: 900; color: #ef4444; font-size: 1.1rem;">
+                        ${{ expense.amount|floatformat:2 }}
+                    </td>
+                    <td style="text-align: center;">
+                        <div style="display: flex; gap: 8px; justify-content: center;">
+                            {% if expense.receipt %}
+                            <a href="{{ expense.receipt.url }}" target="_blank" class="btn-icon" title="View Receipt" style="color: #6366f1;"><i class="fa-solid fa-file-invoice"></i></a>
+                            {% endif %}
+                            <a href="{% url 'expense_edit' expense.id %}" class="btn-icon" title="Edit" style="color: var(--primary);"><i class="fa-solid fa-pen-to-square"></i></a>
+                            <a href="{% url 'expense_delete' expense.id %}" onclick="return confirm('Delete this record?')" class="btn-icon" title="Delete" style="color: #ef4444;"><i class="fa-solid fa-trash"></i></a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" style="text-align: center; padding: 4rem; color: var(--text-light);">
+                        No expenses recorded yet.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

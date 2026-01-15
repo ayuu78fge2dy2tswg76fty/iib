@@ -1,0 +1,721 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Gado | Store{% endblock %}</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/main.css' %}">
+    <link rel="icon" type="image/png" href="{% static 'images/logo.png' %}">
+
+    
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --bg-body: #020617;
+            --bg-sidebar: #0f172a;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --white: #ffffff;
+            --sidebar-width: 280px;
+            --transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --shadow-premium: 0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            background-image: 
+                radial-gradient(circle at 0% 0%, rgba(99, 102, 241, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 100% 100%, rgba(139, 92, 246, 0.05) 0%, transparent 50%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            overflow-x: hidden;
+        }
+
+        /* Sidebar Styling */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--bg-sidebar);
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            transition: var(--transition);
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .sidebar-header {
+            padding: 2rem 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .logo-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .brand-name {
+            color: white;
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .nav-list {
+            list-style: none;
+            padding: 0 0.75rem;
+            flex-grow: 1;
+        }
+
+        .nav-item {
+            margin-bottom: 0.5rem;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.875rem 1rem;
+            color: #94a3b8;
+            text-decoration: none;
+            border-radius: var(--radius-md);
+            font-weight: 500;
+            font-size: 0.9375rem;
+            transition: var(--transition);
+        }
+
+        .nav-link i {
+            font-size: 1.25rem;
+            width: 24px;
+            text-align: center;
+        }
+
+        .nav-link:hover {
+            color: white;
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .nav-link.active {
+            background-color: var(--primary);
+            color: white;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.2);
+        }
+
+        .sidebar-footer {
+            padding: 1.5rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .logout-link {
+            color: #fb7185 !important;
+        }
+
+        .logout-link:hover {
+            background-color: rgba(251, 113, 133, 0.1) !important;
+            color: #fda4af !important;
+        }
+
+        /* Main Content Styling */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            flex: 1;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            width: calc(100% - var(--sidebar-width));
+            transition: var(--transition);
+        }
+
+        .top-navbar {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            position: sticky;
+            top: 0;
+            z-index: 900;
+        }
+
+        .mobile-toggle {
+            display: none;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            color: white;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .mobile-toggle:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .user-info {
+            text-align: right;
+            line-height: 1.2;
+        }
+
+        .user-name {
+            display: block;
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+
+        .user-role {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            overflow: hidden;
+        }
+
+        .user-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .page-content {
+            padding: 2rem;
+            flex-grow: 1;
+        }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 1024px) {
+            :root {
+                --sidebar-width: 260px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            .sidebar.active {
+                transform: translateX(0);
+            }
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+            }
+            .mobile-toggle {
+                display: block;
+            }
+            .top-navbar {
+                padding: 0 1rem;
+            }
+        }
+
+        /* Overlay */
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.5);
+            backdrop-filter: blur(4px);
+            z-index: 950;
+        }
+
+        .sidebar-overlay.active {
+            display: block;
+        }
+
+        /* Reusable Components Styling for Blocks */
+        .content-card {
+            background-color: var(--bg-sidebar);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            box-shadow: var(--shadow-premium);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: var(--transition);
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+        }
+
+        /* Messages / Alerts */
+        .messages-container {
+            position: fixed;
+            top: 85px;
+            right: 20px;
+            z-index: 3000;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            max-width: 320px;
+        }
+
+        .alert {
+            padding: 1rem 1.25rem;
+            border-radius: 12px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            animation: slideIn 0.3s ease-out;
+            background: var(--bg-sidebar);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-left: 4px solid #cbd5e1;
+        }
+
+        .alert-success { border-left-color: #10b981; color: #064e3b; }
+        .alert-error { border-left-color: #ef4444; color: #7f1d1d; }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* Notification Dropdown */
+        .notification-dropdown {
+            position: absolute;
+            top: 60px;
+            right: 0;
+            width: 320px;
+            background: var(--bg-sidebar);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-premium);
+            display: none;
+            z-index: 1000;
+            overflow: hidden;
+            animation: slideDown 0.3s ease;
+        }
+
+        .notification-dropdown.active {
+            display: block;
+        }
+
+        .notification-header {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .notification-item {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color);
+            transition: var(--transition);
+            cursor: pointer;
+            text-decoration: none;
+            display: block;
+        }
+
+        .notification-item:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .notification-item.unread {
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .notification-item p {
+            margin: 0;
+            font-size: 0.85rem;
+            color: var(--text-main);
+            line-height: 1.4;
+        }
+
+        .notification-item span {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+            display: block;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <!-- Sidebar Overlay -->
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+    <!-- Sidebar -->
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo-icon">
+                <img src="{% static 'images/logo.png' %}" alt="Logo">
+            </div>
+            <span class="brand-name">Gado Store</span>
+        </div>
+
+        <ul class="nav-list">
+            <li class="nav-item">
+                <a href="{% url 'user_home' %}" class="nav-link {% if request.resolver_match.url_name == 'user_home' %}active{% endif %}">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'product_list' %}" class="nav-link {% if request.resolver_match.url_name == 'product_list' %}active{% endif %}">
+                    <i class="fa-solid fa-shopping-bag"></i>
+                    <span>Marketplace</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'order_v' %}" class="nav-link {% if request.resolver_match.url_name == 'order_v' %}active{% endif %}">
+                    <i class="fa-solid fa-receipt"></i>
+                    <span>My Orders</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'my_loads' %}" class="nav-link {% if request.resolver_match.url_name == 'my_loads' %}active{% endif %}">
+                    <i class="fa-solid fa-hand-holding-dollar"></i>
+                    <span>My Loads</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'user_profile' %}" class="nav-link {% if request.resolver_match.url_name == 'user_profile' %}active{% endif %}">
+                    <i class="fa-solid fa-user-gear"></i>
+                    <span>My Profile</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'user_inbox' %}" class="nav-link {% if request.resolver_match.url_name == 'user_inbox' %}active{% endif %}" style="justify-content: space-between;">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <i class="fa-solid fa-comments"></i>
+                        <span>Messages</span>
+                    </div>
+                    {% if has_unread_messages %}
+                        <div style="width: 8px; height: 8px; background: #ef4444; border-radius: 50%; margin-right: 5px; box-shadow: 0 0 8px #ef4444;"></div>
+                    {% endif %}
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'cart_v' %}" class="nav-link {% if request.resolver_match.url_name == 'cart_v' %}active{% endif %}">
+                    <i class="fa-solid fa-cart-shopping"></i>
+                    <span>My Cart</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'notifications' %}" class="nav-link {% if request.resolver_match.url_name == 'notifications' %}active{% endif %}">
+                    <i class="fa-solid fa-bell"></i>
+                    <span>My Activities</span>
+                </a>
+            </li>
+        </ul>
+
+        <div class="sidebar-footer">
+            <a href="{% url 'user_logout' %}" class="nav-link logout-link">
+                <i class="fa-solid fa-right-from-bracket"></i>
+                <span>Sign Out</span>
+            </a>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+        <!-- Top Navbar -->
+        <header class="top-navbar">
+            <button class="mobile-toggle" id="mobile-toggle">
+                <i class="fa-solid fa-bars-staggered"></i>
+            </button>
+
+            {% if is_profile_incomplete %}
+            <div style="flex: 1; margin: 0 2rem; display: flex; align-items: center; justify-content: center;">
+                <a href="{% url 'user_profile' %}" style="text-decoration: none; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.2); padding: 0.5rem 1.5rem; border-radius: 100px; color: #f59e0b; font-size: 0.85rem; font-weight: 700; display: flex; align-items: center; gap: 8px; animation: pulse 2s infinite;">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    Fadlan dhameystir macluumaadkaaga 
+                </a>
+            </div>
+            <style>
+                @keyframes pulse {
+                    0% { transform: scale(1); opacity: 1; }
+                    50% { transform: scale(1.02); opacity: 0.8; }
+                    100% { transform: scale(1); opacity: 1; }
+                }
+            </style>
+            {% else %}
+            <div class="page-title">
+                <h2 style="font-weight: 700; font-size: 1.25rem;">{% block page_title %}Dashboard{% endblock %}</h2>
+            </div>
+            {% endif %}
+
+            <div class="user-menu">
+                <!-- Notifications -->
+                <div style="position: relative; margin-right: 1.5rem;">
+                    <button id="notification-toggle" style="background: none; border: none; color: var(--text-main); font-size: 1.25rem; cursor: pointer; position: relative;">
+                        <i class="fa-solid fa-bell"></i>
+                        {% if unread_notifications_count > 0 %}
+                        <span style="position: absolute; top: -8px; right: -12px; background: #ef4444; color: white; border-radius: 50%; width: 18px; height: 18px; font-size: 0.65rem; display: flex; align-items: center; justify-content: center; font-weight: 700;">
+                            {{ unread_notifications_count }}
+                        </span>
+                        {% endif %}
+                    </button>
+                    <div class="notification-dropdown" id="notification-dropdown">
+                        <div class="notification-header">
+                            <span style="font-weight: 700; font-size: 0.9rem;">Notifications</span>
+                            <button onclick="markAllAsReadHeader()" style="background: none; border: none; color: var(--primary); font-size: 0.7rem; cursor: pointer; font-weight: 600;">Mark all as read</button>
+                        </div>
+                        <div class="notification-list">
+                            {% for note in notifications %}
+                            <a href="{% if note.order %}{% url 'order_v' %}{% else %}#{% endif %}" class="notification-item unread" onclick="markReadAjax(event, {{ note.id }})">
+                                <div style="display: flex; gap: 10px;">
+                                    <div style="color: {% if note.category == 'success' %}#10b981{% elif note.category == 'danger' %}#ef4444{% elif note.category == 'warning' %}#f59e0b{% else %}#3b82f6{% endif %};">
+                                        {% if note.category == 'success' %}<i class="fa-solid fa-circle-check"></i>
+                                        {% elif note.category == 'danger' %}<i class="fa-solid fa-circle-xmark"></i>
+                                        {% elif note.category == 'warning' %}<i class="fa-solid fa-circle-exclamation"></i>
+                                        {% else %}<i class="fa-solid fa-info-circle"></i>{% endif %}
+                                    </div>
+                                    <div>
+                                        <p>{{ note.message }}</p>
+                                        <span>{{ note.created_at|timesince }} ago</span>
+                                    </div>
+                                </div>
+                            </a>
+                            {% empty %}
+                            <div style="padding: 2rem; text-align: center; color: var(--text-muted); font-size: 0.85rem;">
+                                No new notifications
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <div style="padding: 0.75rem; text-align: center; border-top: 1px solid var(--border-color); background: rgba(255,255,255,0.02);">
+                            <a href="{% url 'notifications' %}" style="font-size: 0.8rem; color: var(--primary); text-decoration: none; font-weight: 600;">View All Activities</a>
+                        </div>
+                    </div>
+                </div>
+
+                <a href="{% url 'cart_v' %}" style="text-decoration: none; position: relative; margin-right: 1.5rem; color: var(--text-main); font-size: 1.25rem;">
+                    <i class="fa-solid fa-cart-shopping"></i>
+                    {% if cart_count > 0 %}
+                    <span style="position: absolute; top: -8px; right: -12px; background: var(--primary); color: white; border-radius: 50%; width: 20px; height: 20px; font-size: 0.75rem; display: flex; align-items: center; justify-content: center; font-weight: 700;">
+                        {{ cart_count }}
+                    </span>
+                    {% endif %}
+                </a>
+                <div class="user-info">
+                    <span class="user-name">{{ user.username }}</span>
+                    <span class="user-role">Customer Account</span>
+                </div>
+                <div class="user-avatar">
+                    {% if user.profile_picture %}
+                        <img src="{{ user.profile_picture.url }}" alt="Profile">
+                    {% else %}
+                        {{ user.username|first|upper }}
+                    {% endif %}
+                </div>
+            </div>
+        </header>
+
+        {% if messages %}
+        <div class="messages-container">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">
+                <i class="fa-solid {% if message.tags == 'success' %}fa-circle-check{% else %}fa-circle-exclamation{% endif %}"></i>
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        <script>
+            setTimeout(() => {
+                document.querySelectorAll('.alert').forEach(a => a.style.display = 'none');
+            }, 4000);
+        </script>
+        {% endif %}
+
+        <!-- Page Content Area -->
+        <div class="page-content">
+            {% block content %}
+            {% endblock %}
+        </div>
+    </main>
+
+    <script>
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebar-overlay');
+        const toggle = document.getElementById('mobile-toggle');
+
+        function toggleSidebar() {
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+
+        toggle.addEventListener('click', toggleSidebar);
+        overlay.addEventListener('click', toggleSidebar);
+
+        // Notification toggle
+        const noteToggle = document.getElementById('notification-toggle');
+        const noteDropdown = document.getElementById('notification-dropdown');
+        if (noteToggle) {
+            noteToggle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                noteDropdown.classList.toggle('active');
+            });
+        }
+
+        window.addEventListener('click', () => {
+            if (noteDropdown) noteDropdown.classList.remove('active');
+        });
+
+        async function markReadAjax(event, noteId) {
+            // If it's a link to an order, we might want to let it navigate after marking read
+            // For now, let's mark it read in background
+            try {
+                fetch(`/orders/notifications/mark-read/${noteId}/`);
+            } catch (err) { console.error(err); }
+        }
+
+        async function markAllAsReadHeader() {
+            try {
+                const response = await fetch('/orders/notifications/mark-all-read/');
+                const data = await response.json();
+                if (data.success) {
+                    location.reload();
+                }
+            } catch (err) { console.error(err); }
+        }
+
+        // Smooth scroll for anchors
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href')).scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+        });
+    </script>
+    {% block extra_js %}{% endblock %}
+    {% if request.session.impersonator_id %}
+    <div style="position: fixed; bottom: 30px; right: 30px; z-index: 9999; animation: slideUp 0.5s ease;">
+        <a href="{% url 'admin_stop_impersonating' %}" class="btn" style="background: #ef4444; color: white; padding: 12px 24px; border-radius: 50px; font-weight: 800; box-shadow: 0 10px 25px rgba(239, 68, 68, 0.4); display: flex; align-items: center; gap: 10px; border: 2px solid rgba(255,255,255,0.2); text-decoration: none;">
+            <i class="fa-solid fa-user-secret"></i> Exit Impersonation
+        </a>
+    </div>
+    {% endif %}
+
+    <!-- Custom Alert Modal -->
+    <div id="custom-alert-modal" style="display: none; position: fixed; inset: 0; background: rgba(2, 6, 23, 0.85); backdrop-filter: blur(10px); z-index: 99999; align-items: center; justify-content: center; animation: alertFadeIn 0.3s ease;">
+        <div id="alert-content" style="background: #1e293b; border: 1px solid rgba(255,255,255,0.1); border-radius: 24px; padding: 2.5rem; width: 90%; max-width: 450px; text-align: center; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); transform: scale(0.9); transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);">
+            <div id="alert-icon-box" style="width: 70px; height: 70px; background: rgba(239, 68, 68, 0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem; color: #ef4444; font-size: 2rem;">
+                <i class="fa-solid fa-circle-exclamation"></i>
+            </div>
+            <h3 id="alert-title" style="color: white; font-weight: 800; font-size: 1.5rem; margin-bottom: 0.75rem;">Ogeysiis</h3>
+            <p id="alert-message" style="color: #94a3b8; line-height: 1.6; margin-bottom: 2rem; font-weight: 500;"></p>
+            <button onclick="closeCustomAlert()" class="btn-primary" style="width: 100%; justify-content: center; padding: 1.25rem; font-size: 1rem; border-radius: 16px;">Waayahay (OK)</button>
+        </div>
+    </div>
+
+    <style>
+        @keyframes alertFadeIn { from { opacity: 0; } to { opacity: 1; } }
+        #custom-alert-modal.active #alert-content { transform: scale(1); }
+    </style>
+
+    <script>
+        function showCustomAlert(message, type = 'error', title = 'Ogeysiis') {
+            const modal = document.getElementById('custom-alert-modal');
+            const content = document.getElementById('alert-content');
+            const msgEl = document.getElementById('alert-message');
+            const titleEl = document.getElementById('alert-title');
+            const iconBox = document.getElementById('alert-icon-box');
+            
+            msgEl.innerText = message;
+            titleEl.innerText = title;
+            
+            if (type === 'success') {
+                iconBox.style.background = 'rgba(16, 185, 129, 0.1)';
+                iconBox.style.color = '#10b981';
+                iconBox.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+            } else {
+                iconBox.style.background = 'rgba(239, 68, 68, 0.1)';
+                iconBox.style.color = '#ef4444';
+                iconBox.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i>';
+            }
+            
+            modal.style.display = 'flex';
+            setTimeout(() => modal.classList.add('active'), 10);
+        }
+
+        function closeCustomAlert() {
+            const modal = document.getElementById('custom-alert-modal');
+            modal.classList.remove('active');
+            setTimeout(() => modal.style.display = 'none', 300);
+        }
+    </script>
+</body>
+                    </html>

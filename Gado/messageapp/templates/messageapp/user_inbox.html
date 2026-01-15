@@ -1,0 +1,484 @@
+{% extends 'usersapp/base.html' %}
+{% load static %}
+
+{% block title %}Premier Support | GadoStore{% endblock %}
+
+{% block extra_head %}
+<style>
+    :root {
+        --glass: rgba(255, 255, 255, 0.03);
+        --glass-border: rgba(255, 255, 255, 0.08);
+        --accent: #6366f1;
+        --accent-glow: rgba(99, 102, 241, 0.3);
+    }
+
+    .premier-messaging-panel {
+        height: calc(100vh - 160px);
+        height: calc(100dvh - 160px); /* Use dynamic viewport height */
+        background: var(--bg-sidebar);
+        border: 1px solid var(--glass-border);
+        border-radius: 24px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        position: relative;
+        box-shadow: 0 40px 100px -20px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Abstract Background */
+    .chat-bg-pattern {
+        position: absolute;
+        inset: 0;
+        background-image: 
+            radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.05) 0%, transparent 40%),
+            radial-gradient(circle at 90% 80%, rgba(139, 92, 246, 0.05) 0%, transparent 40%);
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    /* Header */
+    .premier-header {
+        padding: 1.5rem 2rem;
+        background: rgba(15, 23, 42, 0.6);
+        backdrop-filter: blur(15px);
+        border-bottom: 1px solid var(--glass-border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        z-index: 10;
+    }
+
+    .concierge-info {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .concierge-avatar {
+        width: 52px;
+        height: 52px;
+        background: linear-gradient(135deg, var(--accent), #a78bfa);
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.5rem;
+        box-shadow: 0 0 20px var(--accent-glow);
+        position: relative;
+    }
+
+    .concierge-avatar::after {
+        content: "";
+        position: absolute;
+        bottom: -2px;
+        right: -2px;
+        width: 14px;
+        height: 14px;
+        background: #10b981;
+        border: 3px solid #0f172a;
+        border-radius: 50%;
+    }
+
+    .concierge-text h3 {
+        margin: 0;
+        font-weight: 800;
+        font-size: 1.1rem;
+        letter-spacing: -0.5px;
+    }
+
+    .concierge-status {
+        font-size: 0.75rem;
+        color: #10b981;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    /* History */
+    .premier-history {
+        flex: 1;
+        overflow-y: auto;
+        padding: 2.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 2rem;
+        z-index: 5;
+        scrollbar-width: thin;
+        scrollbar-color: var(--glass-border) transparent;
+    }
+
+    .premier-history::-webkit-scrollbar { width: 6px; }
+    .premier-history::-webkit-scrollbar-thumb { background: var(--glass-border); border-radius: 10px; }
+
+    /* Bubbles */
+    .msg-group {
+        display: flex;
+        flex-direction: column;
+        max-width: 80%;
+    }
+
+    .msg-group.self { align-self: flex-end; align-items: flex-end; }
+    .msg-group.other { align-self: flex-start; align-items: flex-start; }
+
+    .premier-bubble {
+        padding: 1rem 1.5rem;
+        border-radius: 20px;
+        font-size: 0.95rem;
+        line-height: 1.6;
+        position: relative;
+        transition: transform 0.2s ease;
+    }
+
+    .self .premier-bubble {
+        background: linear-gradient(135deg, var(--accent), #4f46e5);
+        color: white;
+        border-bottom-right-radius: 4px;
+        box-shadow: 0 10px 25px rgba(99, 102, 241, 0.25);
+    }
+
+    .other .premier-bubble {
+        background: rgba(255, 255, 255, 0.05);
+        color: #e2e8f0;
+        border: 1px solid var(--glass-border);
+        border-bottom-left-radius: 4px;
+        backdrop-filter: blur(10px);
+    }
+
+    .msg-meta {
+        font-size: 0.7rem;
+        color: var(--text-muted);
+        margin-top: 0.5rem;
+        font-weight: 600;
+    }
+
+    /* Input Area */
+    .premier-input-bar {
+        padding: 1.5rem 2rem;
+        background: rgba(15, 23, 42, 0.8);
+        backdrop-filter: blur(20px);
+        border-top: 1px solid var(--glass-border);
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .input-field-wrapper {
+        flex: 1;
+        position: relative;
+    }
+
+    #message-input {
+        width: 100%;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--glass-border);
+        border-radius: 16px;
+        padding: 1rem 1.5rem;
+        color: white;
+        font-size: 0.95rem;
+        outline: none;
+        transition: all 0.3s ease;
+    }
+
+    #message-input:focus {
+        border-color: var(--accent);
+        background: rgba(255, 255, 255, 0.05);
+        box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+    }
+
+    .upload-btn {
+        width: 50px;
+        height: 50px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--glass-border);
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-muted);
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .upload-btn:hover {
+        background: rgba(255, 255, 255, 0.08);
+        color: white;
+        border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .send-btn {
+        width: 50px;
+        height: 50px;
+        background: var(--accent);
+        border: none;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.2rem;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        box-shadow: 0 4px 15px var(--accent-glow);
+    }
+
+    .send-btn:hover {
+        transform: scale(1.05) rotate(-5deg);
+        background: var(--primary-hover);
+    }
+
+    /* Media */
+    .premier-media {
+        max-width: 100%;
+        border-radius: 12px;
+        margin-top: 0.75rem;
+        display: block;
+        cursor: pointer;
+        box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+        transition: transform 0.3s ease;
+    }
+    .premier-media:hover { transform: scale(1.02); }
+
+    .file-chip {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0.75rem 1rem;
+        background: rgba(255,255,255,0.05);
+        border-radius: 12px;
+        margin-top: 0.75rem;
+        text-decoration: none;
+        color: white;
+        font-size: 0.85rem;
+        border: 1px solid var(--glass-border);
+        transition: background 0.2s;
+    }
+    .file-chip:hover { background: rgba(255,255,255,0.1); }
+
+    /* Attachment Preview */
+    .attachment-badge {
+        position: absolute;
+        bottom: 80px;
+        left: 2rem;
+        right: 2rem;
+        background: #1e293b;
+        padding: 10px 15px;
+        border-radius: 12px;
+        border: 1px solid var(--accent);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        animation: slideUp 0.3s ease;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        z-index: 15;
+    }
+
+    @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+    /* --- Mobile Responsive Fixes --- */
+    @media (max-width: 768px) {
+        .premier-messaging-panel {
+            height: calc(100dvh - 85px); /* Tighter fit for mobile */
+            margin: -1.25rem -1rem; /* Negate parent padding for full-bleed look */
+            border-radius: 0;
+            border: none;
+        }
+
+        .premier-header {
+            padding: 0.75rem 1rem;
+        }
+
+        .concierge-avatar {
+            width: 38px;
+            height: 38px;
+            font-size: 1rem;
+            border-radius: 10px;
+        }
+
+        .premier-history {
+            padding: 1rem;
+            gap: 1.25rem;
+        }
+
+        .msg-group {
+            max-width: 95%;
+        }
+
+        .premier-bubble {
+            padding: 0.75rem 1rem;
+            font-size: 0.85rem;
+        }
+
+        .premier-input-bar {
+            padding: 0.75rem 1rem;
+            gap: 0.5rem;
+        }
+
+        #message-input {
+            padding: 0.75rem 1rem;
+            font-size: 0.85rem;
+        }
+
+        .upload-btn, .send-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="premier-messaging-panel">
+    <div class="chat-bg-pattern"></div>
+    
+    <!-- Premier Header -->
+    <div class="premier-header">
+        <div class="concierge-info">
+            <div class="concierge-avatar">
+                <i class="fa-solid fa-crown"></i>
+            </div>
+            <div class="concierge-text">
+                <div class="concierge-status">Support Concierge</div>
+                <h3>GadoStore Premium Support</h3>
+            </div>
+        </div>
+        <button class="upload-btn" onclick="fetchMessages()" style="width: 40px; height: 40px;">
+            <i class="fa-solid fa-rotate"></i>
+        </button>
+    </div>
+
+    <!-- Live History -->
+    <div id="chat-messages" class="premier-history">
+        <div style="text-align: center; color: var(--text-muted); opacity: 0.5; padding: 3rem;">
+            <i class="fa-solid fa-shield-halved fa-beat" style="font-size: 2rem; margin-bottom: 1rem;"></i>
+            <p>Initializing end-to-end encrypted connection...</p>
+        </div>
+    </div>
+
+    <!-- Premium Input -->
+    <div class="premier-input-bar">
+        <label for="attachment-input" class="upload-btn">
+            <i class="fa-solid fa-plus"></i>
+            <input type="file" id="attachment-input" style="display: none;" onchange="handleFileSelect(this)">
+        </label>
+        
+        <div id="attachment-preview" class="attachment-badge" style="display: none;">
+            <span id="file-name" style="color: var(--accent); font-weight: 700; font-size: 0.85rem;"></span>
+            <i class="fa-solid fa-circle-xmark" style="cursor: pointer; color: var(--text-muted);" onclick="clearAttachment()"></i>
+        </div>
+
+        <div class="input-field-wrapper">
+            <input type="text" id="message-input" placeholder="How can we assist you today? ..." onkeydown="handleEnter(event)">
+        </div>
+
+        <button class="send-btn" onclick="sendChatMessage()">
+            <i class="fa-solid fa-paper-plane"></i>
+        </button>
+    </div>
+</div>
+
+<script>
+    const chatMessages = document.getElementById('chat-messages');
+    const messageInput = document.getElementById('message-input');
+    const attachmentInput = document.getElementById('attachment-input');
+    let lastMessageCount = 0;
+
+    function handleFileSelect(input) {
+        if (input.files && input.files[0]) {
+            document.getElementById('attachment-preview').style.display = 'flex';
+            document.getElementById('file-name').innerText = '📁 ' + input.files[0].name;
+            messageInput.placeholder = "Say something about this file...";
+        }
+    }
+
+    function clearAttachment() {
+        attachmentInput.value = '';
+        document.getElementById('attachment-preview').style.display = 'none';
+        messageInput.placeholder = "How can we assist you today? ...";
+    }
+
+    function scrollToBottom() {
+        chatMessages.scrollTo({
+            top: chatMessages.scrollHeight,
+            behavior: 'smooth'
+        });
+    }
+
+    async function fetchMessages(isInitial = false) {
+        try {
+            const response = await fetch('{% url "messages_history_api" user.id %}');
+            const data = await response.json();
+            
+            if (data.messages.length !== lastMessageCount || isInitial) {
+                renderMessages(data.messages);
+                lastMessageCount = data.messages.length;
+                // Timeout to ensure DOM is updated before scrolling
+                setTimeout(scrollToBottom, 100);
+            }
+        } catch (err) { console.error(err); }
+    }
+
+    function renderMessages(messages) {
+        chatMessages.innerHTML = '';
+        messages.forEach(msg => {
+            const group = document.createElement('div');
+            group.className = `msg-group ${msg.is_from_admin ? 'other' : 'self'}`;
+            
+            let mediaHtml = '';
+            if (msg.attachment) {
+                if (msg.file_type === 'image') {
+                    mediaHtml = `<img src="${msg.attachment}" class="premier-media" onclick="window.open(this.src)">`;
+                } else if (msg.file_type === 'video') {
+                    mediaHtml = `<video src="${msg.attachment}" class="premier-media" controls></video>`;
+                } else {
+                    mediaHtml = `<a href="${msg.attachment}" target="_blank" class="file-chip"><i class="fa-solid fa-file-invoice"></i> Document Shared</a>`;
+                }
+            }
+
+            group.innerHTML = `
+                <div class="premier-bubble">
+                    ${msg.message ? `<div>${msg.message}</div>` : ''}
+                    ${mediaHtml}
+                </div>
+                <div class="msg-meta">
+                    ${msg.is_from_admin ? 'GADOMASTER' : 'SENT'} • ${msg.time}
+                </div>
+            `;
+            chatMessages.appendChild(group);
+        });
+    }
+
+    function handleEnter(e) {
+        if (e.key === 'Enter') {
+            sendChatMessage();
+        }
+    }
+
+    async function sendChatMessage() {
+        const content = messageInput.value.trim();
+        const file = attachmentInput.files[0];
+        if (!content && !file) return;
+
+        const formData = new FormData();
+        formData.append('message', content);
+        if (file) formData.append('attachment', file);
+        
+        messageInput.value = '';
+        clearAttachment();
+
+        try {
+            const response = await fetch('{% url "send_message_api" %}', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await response.json();
+            if (data.success) fetchMessages();
+        } catch (err) { console.error(err); }
+    }
+
+    fetchMessages(true);
+    setInterval(() => fetchMessages(), 5000);
+</script>
+{% endblock %}

@@ -1,0 +1,421 @@
+{% extends 'coreapp/base.html' %}
+
+{% block title %}Collection | Gado Store{% endblock %}
+
+{% block extra_styles %}
+<style>
+    /* Premium Hero Section */
+    .shop-hero {
+        position: relative;
+        background: var(--bg-dark);
+        padding: 4rem 5% 10rem;
+        text-align: center;
+        overflow: hidden;
+    }
+
+    .shop-hero-bg {
+        position: absolute;
+        top: 0; left: 0; width: 100%; height: 100%;
+        background-image: 
+            radial-gradient(circle at 10% 20%, rgba(79, 70, 229, 0.15) 0%, transparent 40%),
+            radial-gradient(circle at 90% 80%, rgba(124, 58, 237, 0.15) 0%, transparent 40%);
+        pointer-events: none;
+    }
+
+    .shop-hero-content {
+        position: relative;
+        z-index: 2;
+        max-width: 800px;
+        margin: 0 auto;
+        animation: fadeInDown 1s ease-out;
+    }
+
+    @keyframes fadeInDown {
+        from { opacity: 0; transform: translateY(-30px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero-badge {
+        display: inline-block;
+        padding: 0.5rem 1.5rem;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 50px;
+        color: #e2e8f0;
+        font-size: 0.85rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 2rem;
+        backdrop-filter: blur(5px);
+    }
+
+    .hero-title {
+        font-size: 4rem;
+        font-weight: 800;
+        margin-bottom: 1.5rem;
+        line-height: 1.1;
+        background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .hero-text {
+        color: #94a3b8;
+        font-size: 1.15rem;
+        line-height: 1.7;
+    }
+
+    /* Floating Filter Bar */
+    .filter-container {
+        margin-top: -5rem;
+        padding: 0 5%;
+        position: relative;
+        z-index: 10;
+        margin-bottom: 5rem;
+    }
+
+    .filter-bar {
+        background: rgba(30, 41, 59, 0.7);
+        backdrop-filter: blur(20px);
+        padding: 1.5rem 2rem;
+        border-radius: 24px;
+        box-shadow: var(--shadow-premium);
+        display: flex;
+        gap: 1.5rem;
+        align-items: center;
+        max-width: 1100px;
+        margin: 0 auto;
+        border: 1px solid var(--glass-border);
+    }
+
+    .search-wrapper {
+        flex: 2;
+        position: relative;
+    }
+
+    .search-icon {
+        position: absolute;
+        left: 1.25rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #64748b;
+        font-size: 1.1rem;
+    }
+
+    .search-input {
+        width: 100%;
+        padding: 1.1rem 1.1rem 1.1rem 3.5rem;
+        border: 2px solid #e2e8f0;
+        border-radius: 16px;
+        font-size: 1rem;
+        background: #f8fafc;
+        transition: all 0.3s ease;
+        color: #1e293b;
+    }
+
+    .search-input:focus {
+        background: rgba(15, 23, 42, 0.9);
+        border-color: var(--primary);
+        box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+        outline: none;
+    }
+
+    .filter-wrapper {
+        flex: 1;
+        min-width: 250px;
+        position: relative;
+    }
+
+    .filter-select {
+        width: 100%;
+        padding: 1.1rem 1.5rem;
+        border: 2px solid var(--glass-border);
+        border-radius: 16px;
+        font-size: 1rem;
+        background: rgba(15, 23, 42, 0.6);
+        cursor: pointer;
+        color: white;
+        font-weight: 500;
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 1rem center;
+        background-size: 1.2rem;
+    }
+
+    .filter-select:focus {
+        border-color: var(--primary);
+        outline: none;
+    }
+
+    .btn-search {
+        background: var(--gradient-primary);
+        color: white;
+        border: none;
+        padding: 1.1rem 2.5rem;
+        border-radius: 16px;
+        font-weight: 700;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: var(--shadow-glow);
+    }
+
+    .btn-search:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(99, 102, 241, 0.4);
+    }
+
+    /* Product Grid */
+    .products-container {
+        padding: 0 5% 6rem;
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+
+    .products-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 3rem;
+    }
+
+    .product-card {
+        background: var(--bg-card);
+        border-radius: 24px;
+        overflow: hidden;
+        border: 1px solid var(--glass-border);
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        display: flex;
+        flex-direction: column;
+        position: relative;
+    }
+
+    .product-card:hover {
+        transform: translateY(-12px);
+        box-shadow: var(--shadow-premium);
+        border-color: rgba(255, 255, 255, 0.1);
+    }
+
+    .image-container {
+        height: 320px;
+        background: #0f172a;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .image-container img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.6s ease;
+    }
+
+    .product-card:hover .image-container img {
+        transform: scale(1.08);
+    }
+
+    .badge-category {
+        position: absolute;
+        top: 1.25rem;
+        left: 1.25rem;
+        background: rgba(2, 6, 23, 0.8);
+        backdrop-filter: blur(8px);
+        padding: 0.5rem 1rem;
+        border-radius: 12px;
+        font-size: 0.75rem;
+        font-weight: 800;
+        color: white;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        z-index: 2;
+    }
+
+    .card-content {
+        padding: 2rem;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .card-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: white;
+        margin-bottom: 0.5rem;
+        line-height: 1.4;
+    }
+
+    .card-price {
+        font-size: 1.6rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #4f46e5, #7c3aed);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 1.5rem;
+        display: inline-block;
+    }
+
+    .card-actions {
+        margin-top: auto;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+    }
+
+    .btn-action {
+        padding: 0.9rem;
+        border-radius: 14px;
+        font-weight: 700;
+        font-size: 0.95rem;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        border: none;
+    }
+
+    .btn-view-modern {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--glass-border);
+        color: #94a3b8;
+    }
+
+    .btn-view-modern:hover {
+        border-color: rgba(255, 255, 255, 0.2);
+        color: white;
+        background: rgba(255, 255, 255, 0.1);
+    }
+
+    .btn-order-modern {
+        background: var(--gradient-primary);
+        color: white;
+    }
+
+    .btn-order-modern:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(99, 102, 241, 0.3);
+    }
+
+    /* Empty State */
+    .empty-state {
+        grid-column: 1 / -1;
+        text-align: center;
+        padding: 6rem 2rem;
+        background: var(--bg-card);
+        border-radius: 30px;
+        border: 1px solid var(--glass-border);
+    }
+
+    .empty-icon {
+        width: 100px;
+        height: 100px;
+        background: #f8fafc;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 2rem;
+        font-size: 3rem;
+        color: #94a3b8;
+    }
+
+    @media (max-width: 968px) {
+        .hero-title { font-size: 3rem; }
+        .filter-bar { flex-direction: column; align-items: stretch; padding: 1.5rem; }
+        .products-grid { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="shop-hero">
+    <div class="shop-hero-bg"></div>
+    <div class="shop-hero-content">
+        <span class="hero-badge">Verified Authentic</span>
+        <h1 class="hero-title">Exclusive Collection</h1>
+        <p class="hero-text">Discover premium products curated for quality and style. Find exactly what you're looking for with our advanced search.</p>
+    </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="filter-container">
+    <form method="GET" action="{% url 'products' %}" class="filter-bar">
+        <div class="search-wrapper">
+            <i class="fa-solid fa-search search-icon"></i>
+            <input type="text" name="q" class="search-input" placeholder="What are you looking for?" value="{{ search_query|default:'' }}">
+        </div>
+        <div class="filter-wrapper">
+            <select name="category" class="filter-select" onchange="this.form.submit()">
+                <option value="">All Categories</option>
+                {% for category in categories %}
+                <option value="{{ category.id }}" {% if selected_category == category.id %}selected{% endif %}>
+                    {{ category.name }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn-search">Search</button>
+    </form>
+</div>
+
+<!-- Product Grid -->
+<div class="products-container">
+    <div class="products-grid">
+        {% for product in products %}
+        <div class="product-card">
+            <div class="image-container">
+                <span class="badge-category">{{ product.category.name }}</span>
+                {% if product.image %}
+                <img src="{{ product.image.url }}" alt="{{ product.name }}">
+                {% else %}
+                <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.03); color: rgba(255, 255, 255, 0.1);">
+                    <i class="fa-solid fa-box-open" style="font-size: 4rem;"></i>
+                </div>
+                {% endif %}
+            </div>
+            
+            <div class="card-content">
+                <h3 class="card-title">{{ product.name }}</h3>
+                {% if request.user.is_superuser %}
+                <div style="font-size: 0.8rem; font-weight: 700; color: #10b981; margin-bottom: 1rem; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 0.5rem;">
+                    <i class="fa-solid fa-fire"></i> {{ product.total_sold|default:0 }} Sold
+                </div>
+                {% endif %}
+                <div class="card-price">${{ product.price }}</div>
+                
+                <div class="card-actions">
+                    <button class="btn-action btn-view-modern" 
+                        onclick="viewProduct(this)" 
+                        data-id="{{ product.id }}"
+                        data-title="{{ product.name }}"
+                        data-price="{{ product.price }}"
+                        data-desc="{{ product.description }}"
+                        data-sold="{{ product.total_sold|default:0 }}"
+                        data-image="{% if product.image %}{{ product.image.url }}{% else %}DEFAULT_ICON{% endif %}">
+                        <i class="fa-regular fa-eye"></i> View
+                    </button>
+                    
+                    <button class="btn-action btn-order-modern" onclick="showLoginPrompt()">
+                        <i class="fa-solid fa-cart-shopping"></i> Order
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="empty-state">
+            <div class="empty-icon">
+                <i class="fa-solid fa-ghost"></i>
+            </div>
+            <h3 style="color: #0f172a; font-size: 1.5rem; font-weight: 800; margin-bottom: 0.5rem;">Nothing found here</h3>
+            <p style="color: #64748b;">We couldn't find any products matching your search. Try different keywords.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
